@@ -7,7 +7,7 @@ import pandas as pd
 import geopandas as gpd
 from scipy.stats import pearsonr, spearmanr
 
-WORKSPACE = Path(r"c:\Users\MITALI SALHOTRA\OneDrive\Desktop\JalDrishti")
+WORKSPACE = Path(__file__).resolve().parent.parent
 PROCESSED_DIR = WORKSPACE / "data" / "processed"
 DOCS_DIR = WORKSPACE / "docs"
 
@@ -111,7 +111,13 @@ def main():
                 "partial_border": "Cross-border catchments along state perimeter; metrics represent the Maharashtra portion.",
                 "transboundary_uncovered": "Single catchment with virtually zero village overlap (<0.01%); reserved for transboundary analysis."
             }.get(flag, "")
-            f.write(f"| `{flag}` | {pct:.1f}% | {count} | {pct:.2f}% | {desc_text} |\n")
+            thresh_text = {
+                "full_coverage": ">= 90%",
+                "substantial_coverage": "50% - 90%",
+                "partial_border": "< 50%",
+                "transboundary_uncovered": "< 0.01%",
+            }.get(flag, "N/A")
+            f.write(f"| `{flag}` | {thresh_text} | {count} | {pct:.2f}% | {desc_text} |\n")
         f.write("\n")
 
         f.write("## 3. Multi-Scale Empirical Cross-Validation\n\n")

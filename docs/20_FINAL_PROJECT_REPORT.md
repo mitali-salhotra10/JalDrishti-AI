@@ -2,10 +2,11 @@
 
 **Academic Project Report**  
 **Document ID**: `JD-DOC-20-FINAL-REPORT`  
+**Revision**: `v1.1-reconciled` (Stage 1 audit reconciliation against verified source code & datasets)  
 **Course / Program**: Advanced Geospatial Analytics, Hydrological Engineering & Decision Support Systems  
-**Date**: October 2026  
+**Date**: December 2026  
 **Author**: JalDrishti-AI Scientific Software & GIS Engineering Team  
-**Project Workspace**: `C:\Users\MITALI SALHOTRA\OneDrive\Desktop\JalDrishti`  
+**Project Repository**: `<WORKSPACE_ROOT>/JalDrishti` (portable via `get_project_root()`)  
 
 ---
 
@@ -15,11 +16,11 @@ Semi-arid agricultural regions in peninsular India face escalating groundwater d
 
 This study presents **JalDrishti-AI**, a multi-scale, open-source geospatial decision-support framework and interactive dashboard developed for all **518 HydroATLAS Level 8 catchments** across Maharashtra, India (307,713 km²). The framework aggregates multi-source socio-ecological indicators across 44,468 village revenue boundaries using area-weighted polygon overlay, enforces soil texture mass conservation ($\text{Sand} + \text{Clay} + \text{Silt} = 1,000\text{ g/kg} \pm 1.0$), and formulates a four-pillar Multi-Criteria Decision Analysis (MCDA) model evaluated across seven distinct policy scenarios ($S_1$ to $S_7$).
 
-To ensure scientific defensibility against weight subjectivity, catchments are classified into consensus priority tiers: **76 catchments (14.7%)** achieve robust **Consensus Tier 1** status (median planning rank $\le 100$, rank standard deviation across scenarios $\sigma_{\text{rank}} \le 40$). Multi-scenario suitability rankings were independently triangulated against decadal groundwater depth trends (2015–2024) and seasonal fluctuation ($\Delta h$) from **6,026 government monitoring wells** across the Central Ground Water Board (CGWB) and Ground Water Surveys and Development Agency (GSDA). 
+To ensure scientific defensibility against weight subjectivity, catchments are classified into consensus priority tiers across **five planning scenarios** ($S_1, S_2, S_4, S_5, S_7$): **76 catchments (14.67%)** achieve robust **Consensus Tier 1** status ($\text{Top-20\% count} \ge 4/5$ i.e. rank $\le 104$ in at least 4 of 5 scenarios, AND median planning rank $\le 104$). Multi-scenario suitability rankings were independently triangulated against decadal groundwater depth trends (2015–2024) and seasonal fluctuation ($\Delta h$) from **6,026 in-basin government monitoring wells** (**1,936 harmonized CGWB** stations from 2015–2023 + **4,090 in-basin GSDA** stations out of 4,571 statewide stations). 
 
 The empirical correlation between macro-scale physical MAR suitability and decadal groundwater trends was found to be weak and statistically non-significant ($\text{Spearman }\rho = -0.0748, p = 0.1598, N = 355$). Hydrogeological analysis confirms this divergence is characteristic of the Deccan Volcanic Province, where heavy agricultural pumping is concentrated in flat, impermeable clay vertisols where surface recharge is geologically constrained, while shallow government monitoring wells reflect rapid annual monsoon recharge. 
 
-Within Consensus Tier 1, interventions were partitioned into **12 Managed Aquifer Recharge (MAR) Category A basins** and **75 Surface Water Harvesting (SWH) Category A basins**, with Category B (maintenance only) strictly unassigned pending official access to the Maharashtra Remote Sensing Applications Centre (MRSAC) structure inventory. The framework is operationalized via a production Streamlit dashboard featuring dual map rendering engines (Plotly Vector + Folium Leaflet) and deterministic batch generation of 87 standardized preliminary Detailed Project Report (DPR) screening dossiers. All four baseline datasets remain cryptographically immutable, and all 52 automated tests pass cleanly.
+Within Consensus Tier 1, interventions were partitioned into **12 Managed Aquifer Recharge (MAR) Category A basins** and **75 Surface Water Harvesting (SWH) Category A basins**, with Category B (maintenance only) strictly unassigned pending official access to the Maharashtra Remote Sensing Applications Centre (MRSAC) structure inventory. The framework is operationalized via a five-workspace Streamlit dashboard (`app.py`, using Folium interactive mapping and Plotly diagnostics backed by `jaldrishti_catchment_proof_ledger.csv`) and deterministic batch generation of 87 standardized preliminary Detailed Project Report (DPR) screening dossiers. All four Phase 3/4 baseline datasets remain cryptographically immutable, and automated tests pass across the verified repository test suite.
 
 ---
 
@@ -60,13 +61,13 @@ Without an objective, reproducible screening tool, public capital expenditures r
 1. **Multi-Scale Spatial Ingestion**: Develop a robust geospatial pipeline to aggregate 44,468 village boundary polygons into 518 HydroATLAS Level 8 catchments via area-weighted intersection.
 2. **Multi-Scenario MCDA Formulation**: Construct and evaluate seven MCDA scenarios ($S_1$ to $S_7$) balancing climate, land use, terrain, and soil pillars, incorporating the Analytic Hierarchy Process (AHP) and Winsorization.
 3. **Consensus Prioritisation**: Establish an objective consensus classification separating robust, multi-scenario priority basins (Tier 1) from specialized (Tier 2) and low-priority basins (Tier 3).
-4. **Empirical Observational Triangulation**: Ingest and harmonize 70,513 quarterly groundwater observation records from 6,026 CGWB and GSDA monitoring wells (1970–2025) to evaluate Theil-Sen decadal trends ($\beta$) and seasonal recharge ($\Delta h$).
+4. **Empirical Observational Triangulation**: Ingest and harmonize **43,752 CGWB harmonized records (1,936 wells, 2015–2023)** alongside **636,605 GSDA quarterly observations (4,571 statewide stations / 4,090 in-basin wells, 1970–2025 archive; 2015–2024 active trend window)** totaling **6,026 in-basin monitoring wells** to evaluate Theil-Sen decadal trends ($\beta$) and seasonal recharge ($\Delta h$).
 5. **Divergent Action Categorisation**: Formulate separate, scientifically grounded decision trees for Managed Aquifer Recharge (MAR) and Surface Water Harvesting (SWH).
 6. **Operational Tool Delivery**: Build an interactive Streamlit GIS dashboard (`app.py`) and an automated DPR preliminary screening dossier engine.
 
 ### Scope and Boundaries
-- **Geographic Extent**: Entire State of Maharashtra, India (307,713 km²; 36 districts).
-- **Core Hydrological Unit**: 518 Level 8 catchments from WWF HydroATLAS v1.0 (mean area: 594 km², range: 24 to 2,840 km²).
+- **Geographic Extent**: Entire State of Maharashtra, India (307,713 km² state area; 35 mapped Maharashtra district labels + 1 transboundary area across `jaldrishti_catchment_geographic_names.csv`).
+- **Core Hydrological Unit**: 518 Level 8 catchments from WWF HydroATLAS v1.0 intersecting Maharashtra (`sub_area_km2` mean: `743.59 km²`, range: `0.4` to `5,224.1 km²`, total clipped/intersecting HydroATLAS catchment footprint: `385,181.3 km²`).
 - **Decision Boundary**: The outputs are strictly **macro-screening targets for field hydrogeological appraisal**, NOT approved Detailed Project Reports (DPRs) or construction sanctions.
 
 ---
@@ -91,8 +92,8 @@ Maharashtra spans $15.6^\circ\text{N}$ to $22.1^\circ\text{N}$ latitude and $72.
 | **NASA SRTM GL1 DEM** | NASA / USGS | 30 m | Static | Elevation and slope (degrees) reduction per village. |
 | **CHIRPS Daily Rain** | Climate Hazards Center | 0.05° (~5.5 km) | 2001–2025 (25 yrs) | Mean annual rainfall, SD, coefficient of variation, drought years ($<75\%$ of mean). |
 | **ESA WorldCover** | European Space Agency | 10 m | 2021 | Percentage cropland, tree cover, built-up, bare ground per village. |
-| **CGWB Ground Water** | Central Ground Water Board | 1,446 Wells | 1991–2025 (35 yrs) | Quarterly manual water level records (m bgl); Theil-Sen trend estimation. |
-| **GSDA Ground Water** | Maharashtra GSDA | 4,580 Wells | 1970–2025 (55 yrs) | Long-term quarterly monitoring network; seasonal fluctuation ($\Delta h$) analysis. |
+| **CGWB Ground Water** | Central Ground Water Board | 1,936 Harmonized Wells | 2015–2023 (43,752 harmonized rows from 1991–2025 archives) | Quarterly manual water level records (m bgl); Theil-Sen trend estimation. |
+| **GSDA Ground Water** | Maharashtra GSDA | 4,571 Statewide / 4,090 In-Basin Wells | 1970–2025 (636,605 raw rows; 2015–2024 trend window) | Long-term quarterly monitoring network; seasonal fluctuation ($\Delta h$) analysis. |
 
 ### 6.2 Spatial Aggregation & Mass Conservation
 Village polygons ($N = 44,468$) were intersected with the 518 HydroATLAS Level 8 catchments using area-weighted polygon fragment overlay in `EPSG:32643` (UTM Zone 43N). For any catchment $j$ with intersecting village fragments $i = 1, \dots, k$:
@@ -102,8 +103,8 @@ $$\bar{X}_j = \frac{\sum_{i=1}^k A_{i,j} \cdot X_i}{\sum_{i=1}^k A_{i,j}}$$
 Where $A_{i,j}$ is the intersection area of fragment $i$ in basin $j$, and $X_i$ is the indicator value.
 - **Topological & Soil Physics Validation**: Soil texture mass conservation was strictly verified across all catchments:
   $$\left| (\text{Sand}_j + \text{Clay}_j + \text{Silt}_j) - 1,000 \right| \le 1.0\text{ g/kg}$$
-- **Hydraulic Infiltration Proxy**: Derived from Saxton and Rawls (2006) soil-water characteristics:
-  $$\text{Infiltration Proxy (cm/hr)} = \max\left(0.05, \, 0.20 + 2.50 \cdot \frac{\text{Sand}}{1,000} - 1.80 \cdot \frac{\text{Clay}}{1,000} + 0.30 \cdot \frac{\text{SOC}}{100}\right)$$
+- **Soil Permeability Index (`village_infiltration_proxy`)**: Computed directly in `scripts/build_village_integrated_indicators.py` as a dimensionless hydraulic texture ratio (not a `cm/hr` Saxton–Rawls $K_{\text{sat}}$ estimate):
+  $$\text{Soil Permeability Index (dimensionless ratio)} = \frac{\text{Sand}_{0\text{--}5\text{cm}} + 0.5 \cdot \text{Silt}_{0\text{--}5\text{cm}}}{\text{Clay}_{0\text{--}5\text{cm}} + 1.0}$$
 
 ---
 
@@ -143,39 +144,39 @@ Seven distinct scenarios were evaluated to quantify rank stability:
 
 | Scenario Code & Name | Primary Objective | Pillar Weights $(W_1, W_2, W_3, W_4)$ | Methodological Notes |
 |:---|:---|:---:|:---|
-| **$S_1$: Equal Pillars** | Neutral baseline | $(0.25, 0.25, 0.25, 0.25)$ | Unbiased multi-criteria baseline. |
-| **$S_2$: AHP Expert** | Multi-expert pairwise consensus | $(0.32, 0.28, 0.22, 0.18)$ | Derived via Saaty AHP ($CR = 0.046 < 0.10$). |
-| **$S_3$: Drought Stress** | Extreme meteorological stress | $(0.45, 0.25, 0.15, 0.15)$ | High priority to chronic rain deficit zones. |
-| **$S_4$: MAR Priority** | Subsurface recharge focus | $(0.20, 0.20, 0.20, 0.40)$ | High weight on sand fraction and infiltration. |
-| **$S_5$: SWH Priority** | Surface runoff harvesting | $(0.25, 0.25, 0.35, 0.15)$ | High weight on basin slope and vertisol clay. |
-| **$S_6$: Agrarian Vuln.** | Smallholder crop vulnerability | $(0.20, 0.45, 0.15, 0.20)$ | Prioritizes rainfed cropland draft pressure. |
-| **$S_7$: Winsorized AHP** | Outlier-dampened AHP | $(0.32, 0.28, 0.22, 0.18)$ | 5th/95th percentile trimming on indicators. |
+| **$S_1$: Equal Pillars** | Neutral baseline | $(0.25, 0.25, 0.25, 0.25)$ | Equal weights across all 4 pillars and equal within-pillar sub-weights. |
+| **$S_2$: AHP Expert** | Expert pairwise consensus | $(0.35, 0.30, 0.20, 0.15)$ | Derived via Saaty AHP (`src/jaldrishti/mcda_sensitivity_engine.py`, $CR = 0.0015 < 0.10$). |
+| **$S_3$: Shannon Entropy** | Data dispersion objective weights | Empirical (indicator-level) | Objective Shannon Entropy weights derived directly from 13-indicator contrast across basins. |
+| **$S_4$: MAR Priority** | Subsurface recharge focus | $(0.30, 0.20, 0.15, 0.35)$ | Inverts soil directionality (`sand` benefit, `clay` cost) to favor permeable strata. |
+| **$S_5$: SWH Priority** | Surface runoff harvesting | $(0.20, 0.25, 0.35, 0.20)$ | Prioritizes impermeable vertisols (`clay` benefit), high runoff depth, and terrain slope. |
+| **$S_6$: Robust Core (Ex-Border)** | Border-bias sensitivity check | $(0.35, 0.30, 0.20, 0.15)$ | Evaluates AHP weights exclusively on the 402 full-coverage ($\ge 90\%$) interior basins. |
+| **$S_7$: Winsorized AHP** | Outlier-dampened AHP | $(0.35, 0.30, 0.20, 0.15)$ | Applies 1st/99th percentile winsorized min-max normalization on indicators. |
 
 ### Sensitivity Results
-Cross-scenario Spearman rank correlation matrix confirms strong inter-scenario agreement ($r_s = 0.82–0.98$ across $S_1, S_2, S_3, S_6, S_7$), while $S_4$ (MAR) and $S_5$ (SWH) exhibit deliberate and scientifically valid divergence ($r_s = 0.61$), reflecting their fundamentally opposing soil physics requirements.
+Cross-scenario Spearman rank correlations (`jaldrishti_mcda_scenario_rankings.csv`) confirm high rank concordance among the planning variants ($S_1$ vs $S_5$ $r_s = 0.9541$; $S_2$ vs $S_7$ $r_s = 0.9936$; $S_2$ vs $S_1$ $r_s = 0.8860$), whereas $S_3$ (Shannon Entropy) diverges sharply from $S_2$ ($r_s = 0.4991$) due to high-variance coastal precipitation dispersion, and $S_4$ (MAR) vs $S_5$ (SWH) exhibit deliberate hydrogeological divergence ($r_s = 0.6302$).
 
 ---
 
 ## 9. Consensus Ranking
 
-To avoid dependence on any single weighting scheme, catchments were classified into consensus priority tiers using **Median Planning Rank** across all seven scenarios:
+To avoid dependence on any single weighting scheme, catchments were classified into revised consensus priority tiers in `src/jaldrishti/consensus_audit_engine.py` using the **Median Planning Rank** across the **five planning scenarios** ($S_1, S_2, S_4, S_5, S_7$), excluding $S_3$ (coastal entropy outlier bias) and $S_6$ (evaluated only on 402 interior basins):
 
-$$\text{Rank}_{\text{median}} = \text{median}\left(\text{Rank}_{S_1}, \text{Rank}_{S_2}, \dots, \text{Rank}_{S_7}\right)$$
+$$\text{Rank}_{\text{median}} = \text{median}\left(\text{Rank}_{S_1}, \text{Rank}_{S_2}, \text{Rank}_{S_4}, \text{Rank}_{S_5}, \text{Rank}_{S_7}\right)$$
 
-| Consensus Priority Tier | Criteria | Basin Count ($N$) | Percentage of State |
+| Consensus Priority Tier | Authoritative Code Rule (`consensus_audit_engine.py`) | Basin Count ($N$) | Percentage of State |
 |:---|:---|:---:|:---:|
-| **Consensus Tier 1** | $\text{Rank}_{\text{median}} \le 100$ and $\sigma_{\text{rank}} \le 40$ | **76 Basins** | **14.67%** |
-| **Consensus Tier 2** | $\text{Rank}_{\text{median}} \le 200$ (Specialized priority) | **109 Basins** | **21.04%** |
-| **Consensus Tier 3** | $\text{Rank}_{\text{median}} > 200$ (Low priority / Conservation) | **333 Basins** | **64.29%** |
+| **Consensus Tier 1** | $\text{Top-20\% count} \ge 4/5$ ($\text{Rank} \le 104$ in $\ge 4$ of 5 scenarios) AND $\text{Rank}_{\text{median}} \le 104$ | **76 Basins** | **14.67%** |
+| **Consensus Tier 2** | Otherwise, $\text{Top-20\% count} \ge 2/5$ OR $\text{Rank}_{\text{median}} \le 180$ | **109 Basins** | **21.04%** |
+| **Consensus Tier 3** | Remainder (Lower multi-scenario priority) | **333 Basins** | **64.29%** |
 
-Tier 1 catchments represent robust, multi-scenario priority targets that rank among the most vulnerable and suitable sub-basins regardless of whether climate, agronomy, or runoff is prioritized.
+Tier 1 catchments represent robust, multi-scenario priority targets that rank among the top quintile across diverse prioritization rationales.
 
 ---
 
 ## 10. Groundwater Evidence and Independent Validation
 
 ### 10.1 Groundwater Observation Ingestion
-A total of **70,513 quarterly observation records** from 6,026 stations (1,446 CGWB + 4,580 GSDA) spanning 1970–2025 were ingested and mapped to the 518 Level 8 catchments:
+A total of **43,752 CGWB harmonized records (1,936 wells, 2015–2023)** and **636,605 GSDA quarterly observation records (4,571 statewide stations; 4,090 mapped inside basins, 2015–2024 active trend window)** totaling **6,026 in-basin stations** were mapped to the 518 Level 8 catchments:
 - Monitored catchments ($\ge 1$ station): **459 catchments (88.61% of state)**.
 - Unmonitored catchments: **59 catchments (11.39%)**.
 
@@ -213,15 +214,16 @@ Interventions are classified into distinct provisional action categories within 
                                            │
          ┌─────────────────────────────────┴─────────────────────────────────┐
          ▼                                                                   ▼
-   MAR Screening Logic                                                 SWH Screening Logic
-   ───────────────────                                                 ───────────────────
+   MAR Screening Logic (scripts/triangulate_...)                       SWH Screening Logic (scripts/triangulate_...)
+   ─────────────────────────────────────────────                       ─────────────────────────────────────────────
    • Category A (12 Basins):                                           • Category A (75 Basins):
-     Trend β > 0 + Infiltration Favorable                                Impermeable Clay (≥ 380 g/kg) +
-     (Clay ≤ 400 g/kg, Sand ≥ 250 g/kg)                                  Viable Runoff & Slope (≤ 15°)
-   • Category C (56 Basins):                                           • Category D (1 Basin):
-     Heavy Vertisol Surface Barrier (Clay > 400 g/kg)                    Steep Escarpment Barrier (> 15°)
+     Coverage >= 50%, Wells >= 2, Trend beta > 0 m/yr                    Coverage >= 50% (evaluated independent of GW trend;
+     (soil/depth routing assigned post-classification in UI/DPRs)        field survey required for local slope & clay seal)
+   • Category C (56 Basins):                                           • Category D (1 Basin — HYBAS_ID 4080031450):
+     Coverage >= 50%, Wells >= 2, Trend beta <= 0 m/yr                   Partial border village coverage (3.54% < 50%)
+     (Mixed/conflicting evidence — non-depleting trend)                  requires transboundary baseline verification
    • Category D (8 Basins):                                            • Category B (0 Basins):
-     Trend β ≤ 0 (Recovering Water Table)                                Unassigned (MRSAC pending)
+     Low coverage (< 50%) or Sparse wells (< 2 wells)                    Unassigned (MRSAC inventory pending)
    • Category B (0 Basins):
      Unassigned (MRSAC pending)
 ```
@@ -236,27 +238,27 @@ The official MRSAC Jalyukt Shivar conservation structure layer remains protected
 
 ## 12. Interactive Dashboard Implementation
 
-The production dashboard ([`app.py`](file:///C:/Users/MITALI%20SALHOTRA/OneDrive/Desktop/JalDrishti/app.py)) is implemented in Python using Streamlit, Plotly, GeoPandas, and Folium:
+The production dashboard ([`app.py`](app.py)) is implemented in Python using Streamlit, Folium (`streamlit-folium`), GeoPandas, and Plotly across five structured workspaces backed by `jaldrishti_catchment_proof_ledger.csv`:
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│              JALDRISHTI-AI DASHBOARD ARCHITECTURAL MODULES                  │
+│              JALDRISHTI-AI DASHBOARD ARCHITECTURAL WORKSPACES               │
 ├─────────────────────────────────────────────────────────────────────────────┤
-│ 1. 📊 Executive Overview    │ Statewide KPI scorecards, infrastructure      │
-│                             │ warnings, and multi-agency validation summary │
-├─────────────────────────────┼───────────────────────────────────────────────┤
-│ 2. 🗺️ Dual Map Engine       │ • High-performance Plotly Vector Choropleth   │
-│                             │ • Interactive Folium OpenStreetMap Leaflet    │
-│                             │   with Catchment Quick-Inspection Panel       │
-├─────────────────────────────┼───────────────────────────────────────────────┤
-│ 3. 🔍 Catchment Profiler    │ Single-basin 4-card diagnostic dossier,       │
-│                             │ scenario scores, observation wells, and trace │
-├─────────────────────────────┼───────────────────────────────────────────────┤
-│ 4. ⚖️ Multi-Catchment Comp. │ Side-by-side trade-off analysis (2–5 basins)  │
-├─────────────────────────────┼───────────────────────────────────────────────┤
-│ 5. 📑 DPR Dossiers & Export │ CSV export, printable summary sheet, and      │
-│                             │ downloadable DPR screening sheets & template  │
-└─────────────────────────────┴───────────────────────────────────────────────┘
+│ 1. Overview                │ Statewide KPI metrics, zero-fabrication       │
+│                            │ policy banner, and top priority tables        │
+├────────────────────────────┼───────────────────────────────────────────────┤
+│ 2. Priority Map            │ Interactive Folium OpenStreetMap Leaflet map  │
+│                            │ paired with a 4-tab Proof Inspector           │
+├────────────────────────────┼───────────────────────────────────────────────┤
+│ 3. District View           │ District-level catchment filtering, well      │
+│                            │ reliability breakdown, and diagnostic charts  │
+├────────────────────────────┼───────────────────────────────────────────────┤
+│ 4. Compare                 │ Side-by-side multi-catchment benchmarking     │
+│                            │ (2–5 basins) with normalized radar/matrices   │
+├────────────────────────────┼───────────────────────────────────────────────┤
+│ 5. All Results & Dossiers  │ Filterable 518-basin ledger, CSV export, and  │
+│                            │ downloadable DPR screening sheets & checklists│
+└────────────────────────────┴───────────────────────────────────────────────┘
 ```
 
 ---
@@ -265,15 +267,15 @@ The production dashboard ([`app.py`](file:///C:/Users/MITALI%20SALHOTRA/OneDrive
 
 1. **Statewide Prioritisation Breakdown**:
    - Total Catchments: 518.
-   - Consensus Tier 1 (High Priority): **76 basins (14.67%)**.
-   - Consensus Tier 2 (Specialized Priority): **109 basins (21.04%)**.
-   - Consensus Tier 3 (Low Priority): **333 basins (64.29%)**.
-2. **Action Category Breakdown**:
-   - **MAR Category A**: Exactly **12 basins** qualify for preliminary field appraisal for new subsurface recharge infrastructure.
-   - **MAR Category C**: Exactly **56 basins** possess acute Tier 1 priority but have heavy vertisols requiring subsurface recharge shafts or borewells.
-   - **MAR Category D**: Exactly **8 basins** possess recovering groundwater trends ($\beta \le 0$).
-   - **SWH Category A**: Exactly **75 basins** possess favorable surface runoff and vertisol clay retention suitable for earthen check dams and farm ponds.
-   - **SWH Category D**: Exactly **1 basin** is constrained by steep escarpment slopes ($>15^\circ$).
+   - Consensus Tier 1 (Robust Priority): **76 basins (14.67%)**.
+   - Consensus Tier 2 (Specialized / Moderate Priority): **109 basins (21.04%)**.
+   - Consensus Tier 3 (Low Priority / Conservation): **333 basins (64.29%)**.
+2. **Action Category Breakdown (Within Tier 1, $N = 76$)**:
+   - **MAR Category A**: **12 basins** pass all four Phase 7 gates ($\text{coverage} \ge 50\%$, $\ge 2$ wells, Tier 1, $\beta > 0\text{ m/yr}$) for preliminary MAR appraisal; soil/depth routing informs field technology choice rather than acting as an upstream exclusion gate in `triangulate_groundwater_and_infrastructure.py`.
+   - **MAR Category C**: **56 basins** hold Tier 1 priority with $\ge 2$ wells and $\ge 50\%$ coverage, but exhibit non-depleting or conflicting shallow groundwater trends ($\beta \le 0\text{ m/yr}$), requiring hydrogeological verification.
+   - **MAR Category D**: **8 basins** lack sufficient monitoring coverage ($< 2$ wells or $< 50\%$ village mapping coverage).
+   - **SWH Category A**: **75 basins** qualify for preliminary Surface Water Harvesting screening based on $\ge 50\%$ boundary coverage and Tier 1 runoff/cropland consensus.
+   - **SWH Category D**: **1 basin** (`HYBAS_ID 4080031450`) is flagged for insufficient boundary evidence (`3.54%` partial border coverage $< 50\%$).
 3. **Automated DPR Screening Outputs**:
    - Batch generator deterministically produced **87 screening dossiers** (12 MAR Category A + 75 SWH Category A), 1 master index CSV, and 1 standardized field template.
 
@@ -292,13 +294,13 @@ The production dashboard ([`app.py`](file:///C:/Users/MITALI%20SALHOTRA/OneDrive
 
 The findings highlight the critical importance of multi-scale, multi-scenario decision support in watershed planning. The observed non-significance of the statewide MAR-groundwater correlation underscores that public water-conservation programs cannot rely purely on remote-sensing land-use proxies or unweighted precipitation deficits.
 
-Crucially, the clear separation of MAR and SWH provides planning authorities with an actionable tool to avoid past engineering failures. In the 56 Tier 1 catchments classified as MAR Category C (clay vertisols), conventional percolation tanks are destined to fail due to low surface infiltration. By flagging these basins for subsurface recharge shafts or deep fractured-basalt recharge borewells, JalDrishti-AI provides direct engineering value that protects public capital investments.
+Crucially, the clear separation of MAR and SWH provides planning authorities with an actionable tool to avoid past engineering failures. In the 56 Tier 1 catchments classified as MAR Category C (exhibiting non-depleting/conflicting shallow groundwater trends $\beta \le 0\text{ m/yr}$ in the Phase 7 gate), and wherever low-permeability clay vertisols cap the surface, conventional percolation tanks are flagged for hydrogeological verification and subsurface recharge-shaft evaluation rather than blanket siting.
 
 ---
 
 ## 16. Conclusion
 
-JalDrishti-AI establishes a reproducible, scientifically defensible watershed decision-support framework for Maharashtra. By integrating 44,468 village administrative records with 518 natural hydrological catchments, testing seven MCDA scenarios, triangulating rankings against 6,026 government monitoring wells, and strictly enforcing zero-fabrication and baseline immutability invariants, the project provides a comprehensive foundation for water-conservation prioritization in fractured basalt terrains.
+JalDrishti-AI establishes a reproducible, scientifically defensible watershed decision-support framework for Maharashtra. By integrating 44,468 village administrative records with 518 natural hydrological catchments, testing seven MCDA scenarios with a five-scenario consensus rule, triangulating rankings against 6,026 in-basin government monitoring wells (1,936 CGWB + 4,090 GSDA), and strictly enforcing zero-fabrication and baseline immutability invariants, the project provides a comprehensive foundation for water-conservation prioritization in fractured basalt terrains.
 
 ---
 
@@ -327,22 +329,19 @@ JalDrishti-AI establishes a reproducible, scientifically defensible watershed de
 
 ### Verification Commands
 ```powershell
-# Navigate to workspace
-cd "C:\Users\MITALI SALHOTRA\OneDrive\Desktop\JalDrishti"
-
-# Execute complete automated test suite
+# Run from the repository root directory
 python -m pytest tests/ -v
 
 # Launch Streamlit Decision Support Dashboard
 streamlit run app.py
 ```
 
-### Test Suite Execution Output
+### Test Suite Execution Output (Pre-Stage-1 Phase 10 Baseline Snapshot)
+> **Note:** Phase 10 Release Readiness recorded 52 passing tests across 7 modules; subsequent Explainability Overhaul and Stage 1 added `tests/test_explainability_proof.py` and `tests/test_stage1_provenance.py` (see `docs/STAGE1_VALIDATION_REPORT.md` for latest counts).
 ```
 ============================= test session starts =============================
 platform win32 -- Python 3.13.1, pytest-9.1.1, pluggy-1.6.0
-rootdir: C:\Users\MITALI SALHOTRA\OneDrive\Desktop\JalDrishti
-collected 52 items
+collected 52 items (expanded to 56+ post-overhaul; see docs/STAGE1_VALIDATION_REPORT.md)
 
 tests/test_consensus_ranking.py ......................... [  9%]
 tests/test_dashboard_integration.py ..................... [ 28%]

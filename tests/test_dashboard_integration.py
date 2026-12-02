@@ -104,7 +104,7 @@ def test_disclaimers_and_zero_fabrication_preservation():
     app_code = (BASE_DIR / "app.py").read_text(encoding="utf-8")
     assert "STATUTORY PLANNING NOTICE" in app_code
     assert "INVENTORY_UNAVAILABLE_PENDING_MRSAC_ACCESS" in app_code
-    assert "ABSENT_INVENTORY_IS_NOT_ZERO_INFRASTRUCTURE" or "unrecorded digital inventory must NEVER" in app_code
+    assert ("ABSENT_INVENTORY_IS_NOT_ZERO_INFRASTRUCTURE" in app_code or "unrecorded digital inventory must NEVER" in app_code)
 
     # Assert no hallucinated IDs exist in master index
     df_index = pd.read_csv(BASE_DIR / "reports" / "dpr_screening_sheets" / "dpr_screening_master_index.csv")

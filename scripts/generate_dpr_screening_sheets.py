@@ -162,7 +162,7 @@ def build_mar_sheet(r) -> str:
   - Sand Content: `{sand:.1f} g/kg` (`{sand/10:.1f}%`)
   - Silt Content: `{r['village_silt_0_5cm_g_kg']:.1f} g/kg`
   - Soil Organic Carbon: `{r['village_soc_0_5cm_dg_kg']:.1f} dg/kg`
-- **Infiltration Capacity Proxy**: `{infilt:.2f} cm/hr`
+- **Soil Permeability Index (Texture Ratio)**: `{infilt:.2f}` (dimensionless: `(Sand + 0.5 * Silt) / (Clay + 1.0)`)
 - **Terrain Topography**: Mean Slope: `{r['village_slope_mean_deg']:.2f}°`, Mean Elevation: `{r['village_elevation_mean_m']:.1f} m amsl`
 - **Climate & Rainfall Baseline**: Annual Precipitation: `{r['village_rainfall_baseline_mean_mm']:.1f} mm/year`, Historical Drought Frequency: `{r['village_drought_frequency_pct']:.1f}%` (`{int(r['village_drought_years_count'])} severe drought years in 2001–2025`)
 - **Agricultural Land Use**: Cropland Fraction: `{r['village_cropland_pct']:.1f}%`

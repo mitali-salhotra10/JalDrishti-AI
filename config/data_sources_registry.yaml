@@ -1,0 +1,399 @@
+schema_version: "1.0"
+registry_id: "jaldrishti-provenance-registry-v1"
+project: "JalDrishti-AI"
+pilot_state: "Maharashtra"
+maharashtra_crs: "EPSG:32643"
+crs_policy_note: "EPSG:32643 (UTM Zone 43N) retained for Maharashtra after Phase 2B empirical verification against WGS84 geodesic area; EPSG:7755 rejected due to conformal distortion (-3.74% area error)."
+
+locked_baseline_assets:
+  - id: "BASE-01"
+    path: "data/processed/jaldrishti_mcda_scenario_rankings.csv"
+    phase: "Phase 4"
+    rows: 518
+    cols: 23
+    size_bytes: 97323
+    sha256: "692b7dc9b7d56e5a964a452348c3086906f0e1d1630e26a6761306a2f875e982"
+    immutable: true
+  - id: "BASE-02"
+    path: "data/processed/jaldrishti_consensus_priority_audit.csv"
+    phase: "Phase 5"
+    rows: 518
+    cols: 46
+    size_bytes: 251974
+    sha256: "85bece275a30aca3fd7aca0d81ef226179e6bb702f96a95b81e3f76669696ccb"
+    immutable: true
+  - id: "BASE-03"
+    path: "data/processed/jaldrishti_watersheds_with_village_indicators_v2.csv"
+    phase: "Phase 3"
+    rows: 518
+    cols: 46
+    size_bytes: 339207
+    sha256: "93585556df7f91825e1efe4664d224e3fc2a4c437317e815efa8c6f9b01a4843"
+    immutable: true
+  - id: "BASE-04"
+    path: "data/processed/jaldrishti_scored_watersheds.shp"
+    phase: "Phase 4"
+    rows: 518
+    cols: null
+    size_bytes: 1343024
+    sha256: "b600ca7cf8decf872b11cdcc2bb947c6ea9c7748bd2451d90c4b268f0339e372"
+    immutable: true
+
+raw_sources:
+  - id: "SRC-RAW-CGWB-OBS"
+    path: "data/raw/cgwb_maharashtra_observation_wells.csv"
+    source_agency: "Central Ground Water Board (CGWB) / India-WRIS"
+    temporal_coverage: "2015-2023"
+    spatial_resolution: "Station point observations (1,936 stations)"
+    rows: 43752
+    cols: 14
+    size_bytes: 6712670
+    sha256: "01fab35cc7c00154f2d503a7251a0aff40a3feb26ca0f98aaa6a54c7fc0ff165"
+    used_in_active_pipeline: true
+    notes: "Harmonized CGWB observation well water-level records used in Phase 6/7 validation."
+
+  - id: "SRC-RAW-GSDA-MANUAL"
+    path: "data/raw/ground_water_level_manual_quarterly_maharashtra_1970_2025.csv"
+    source_agency: "Groundwater Surveys and Development Agency (GSDA) / Atal Bhujal via India-WRIS"
+    temporal_coverage: "1970-2025 (2015-2024 active trend window)"
+    spatial_resolution: "Station point observations (4,571 stations statewide)"
+    rows: 636605
+    cols: 14
+    size_bytes: 91492435
+    sha256: "5003c9030b34df310f0bdd0527df022b9b0e73aa780b5bbacc88cc49d1be0eb6"
+    used_in_active_pipeline: true
+    notes: "Shallow unconfined dug-well manual quarterly observations; 4,090 in-basin stations in Phase 7."
+
+  - id: "SRC-RAW-CGWB-1991-2020"
+    path: "data/raw/gwl_manual_quarterly_cgwb_mh_1991_2020.csv"
+    source_agency: "CGWB via India-WRIS"
+    temporal_coverage: "1991-2020"
+    spatial_resolution: "Station point observations"
+    rows: 106507
+    cols: 21
+    size_bytes: 13975547
+    sha256: "8e2c13f5aa5af13245cd51056ba0062550967f869901a75a56733fd28e4de3c0"
+    used_in_active_pipeline: true
+    notes: "Raw CGWB archive harmonized by scripts/harmonize_cgwb_observations.py."
+
+  - id: "SRC-RAW-CGWB-2021-2025"
+    path: "data/raw/gwl_manual_quarterly_cgwb_mh_2021_2025.csv"
+    source_agency: "CGWB via India-WRIS"
+    temporal_coverage: "2021-2023 (archived up to 2025 window)"
+    spatial_resolution: "Station point observations"
+    rows: 13430
+    cols: 21
+    size_bytes: 1754883
+    sha256: "5fd40cbfc51ad349e25cd7678e3bafdac732d470986ec1c55c39a23b174b04d0"
+    used_in_active_pipeline: true
+    notes: "Raw recent CGWB archive harmonized by scripts/harmonize_cgwb_observations.py."
+
+  - id: "SRC-RAW-LULC-2023"
+    path: "data/raw/maharashtra_lulc_area_2023_with_area_totals.csv"
+    source_agency: "Sentinel-2 / Dynamic World / ESA WorldCover derived district totals"
+    temporal_coverage: "2023"
+    spatial_resolution: "District summary (36 rows)"
+    rows: 36
+    cols: 35
+    size_bytes: 2097343
+    sha256: "5aaf2154a64208eb4173883139af284d9473d5b61cd55faa61b01cdf2a39b186"
+    used_in_active_pipeline: false
+    notes: "Auxiliary district LULC validation file."
+
+  - id: "SRC-RAW-PALGHAR-LULC"
+    path: "data/raw/maharashtra_palghar_lulc_area_2023.csv"
+    source_agency: "Derived district boundary check"
+    temporal_coverage: "2023"
+    spatial_resolution: "Palghar district"
+    rows: 1
+    cols: 15
+    size_bytes: 451
+    sha256: "45e4832e505d7ecb82cbd8701e2937680b9be4955feddedf75420f3dbee196f7"
+    used_in_active_pipeline: false
+    notes: "Palghar district LULC sanity check."
+
+  - id: "SRC-RAW-RAINFALL-V2"
+    path: "data/raw/maharashtra_village_historical_rainfall_2001_2025_v2.csv"
+    source_agency: "CHIRPS v2.0 Daily / GEE aggregated to SHRUG village boundaries"
+    temporal_coverage: "2001-2025"
+    spatial_resolution: "44,468 villages (~5.5 km native raster aggregated)"
+    rows: 44468
+    cols: 106
+    size_bytes: 149020409
+    sha256: "0f00832af65a31a1b82d81756a2649f349110583f28cf6e7f6136e38c51f49af"
+    used_in_active_pipeline: true
+    notes: "Primary rainfall climatology (2001-2020 baseline, 2021-2025 recent, anomaly, CV, drought years)."
+
+  - id: "SRC-RAW-LULC-2021"
+    path: "data/raw/maharashtra_village_landcover_2021.csv"
+    source_agency: "ESA WorldCover 10m 2021 via GEE"
+    temporal_coverage: "2021"
+    spatial_resolution: "44,468 villages (10m native raster aggregated)"
+    rows: 44468
+    cols: 16
+    size_bytes: 7864965
+    sha256: "fbee43c96bb6340fe4b0d3793545a504f6a4a7a246d209e8821e6b2dfc25a04b"
+    used_in_active_pipeline: true
+    notes: "Cropland, built-up, shrubland, tree cover fractions at village level."
+
+  - id: "SRC-RAW-SOILGRIDS-V1"
+    path: "data/raw/maharashtra_village_soilgrids.csv"
+    source_agency: "ISRIC SoilGrids v2.0 (250m) via GEE"
+    temporal_coverage: "Static topsoil (0-5 cm)"
+    spatial_resolution: "44,468 villages (250m native raster)"
+    rows: 44468
+    cols: 13
+    size_bytes: 2215374
+    sha256: "237ee20a1c65a50c335760e0d8d7f061d82760d4b55c760659aaa344c41c5f85"
+    used_in_active_pipeline: false
+    notes: "Initial SoilGrids v1 village export superseded by v2."
+
+  - id: "SRC-RAW-SOILGRIDS-V2"
+    path: "data/raw/maharashtra_village_soilgrids_v2.csv"
+    source_agency: "ISRIC SoilGrids v2.0 (250m) via GEE"
+    temporal_coverage: "Static topsoil (0-5 cm)"
+    spatial_resolution: "44,468 villages (250m native raster)"
+    rows: 44468
+    cols: 13
+    size_bytes: 8378715
+    sha256: "6cddf4dcd93535f1735ee3b177b6ce52bfbae2ab0e017ef9dc973db70cf72c10"
+    used_in_active_pipeline: true
+    notes: "Sand, clay, silt (g/kg), SOC (dg/kg); source of dimensionless permeability index."
+
+  - id: "SRC-RAW-TERRAIN-V1"
+    path: "data/raw/maharashtra_village_terrain.csv"
+    source_agency: "SRTM / Copernicus DEM 30m via GEE"
+    temporal_coverage: "Static terrain"
+    spatial_resolution: "44,468 villages (30m native DEM)"
+    rows: 44468
+    cols: 7
+    size_bytes: 1948508
+    sha256: "c6166ed8d599af2c128f7e10eb7e49b744b2a813008a994781b2180994387853"
+    used_in_active_pipeline: false
+    notes: "Initial terrain village export superseded by v2."
+
+  - id: "SRC-RAW-TERRAIN-V2"
+    path: "data/raw/maharashtra_village_terrain_v2.csv"
+    source_agency: "SRTM / Copernicus DEM 30m via GEE"
+    temporal_coverage: "Static terrain"
+    spatial_resolution: "44,468 villages (30m native DEM)"
+    rows: 44468
+    cols: 7
+    size_bytes: 3492651
+    sha256: "f4d67563a73ac00386a4e3f752ae9a79ba70afc5f63f978b29a91c41502cd2c1"
+    used_in_active_pipeline: true
+    notes: "Elevation (m) and slope (degrees) aggregated to 44,468 villages."
+
+  - id: "SRC-RAW-PALGHAR-BOUNDARY"
+    path: "data/raw/palghar_lulc_2023_consistent_boundary.csv"
+    source_agency: "Derived district boundary check"
+    temporal_coverage: "2023"
+    spatial_resolution: "Palghar district"
+    rows: 1
+    cols: 15
+    size_bytes: 436
+    sha256: "faf94995fd046e084905d5656be94e6e96d7ab2f9366f590e739bca24d77482f"
+    used_in_active_pipeline: false
+    notes: "Palghar boundary consistency verification table."
+
+  - id: "SRC-RAW-CGWB-TEMPLATE"
+    path: "data/raw/templates/cgwb_maharashtra_observation_wells_template.csv"
+    source_agency: "JalDrishti schema template"
+    temporal_coverage: "N/A"
+    spatial_resolution: "Schema template (0 rows)"
+    rows: 0
+    cols: 14
+    size_bytes: 195
+    sha256: "3a980eb4bc4c75f8a67e33e64f6f88733a0502e9e76c4cf8a1abbea96085125f"
+    used_in_active_pipeline: false
+    notes: "Empty header-only schema template for CGWB ingestion unit tests."
+
+processed_assets:
+  - id: "PROC-CGWB-EXCLUSIONS"
+    path: "data/processed/cgwb_ingestion_exclusion_summary.csv"
+    lineage: ["SRC-RAW-CGWB-1991-2020", "SRC-RAW-CGWB-2021-2025"]
+    producer: "scripts/harmonize_cgwb_observations.py"
+    rows: 5
+    cols: 5
+    size_bytes: 401
+    sha256: "bfe5e003ffc0a826a96f5127f095e81629332e579ab7b3fbdf7e850cf24a5cf6"
+
+  - id: "PROC-GEO-NAMES"
+    path: "data/processed/jaldrishti_catchment_geographic_names.csv"
+    lineage: ["HydroATLAS Level 8", "SHRUG Village Polygons"]
+    producer: "scripts/build_catchment_names.py"
+    rows: 518
+    cols: 6
+    size_bytes: 31277
+    sha256: "4d4c8fc32a838c4f98a6e780c1dbe01bbe0441d212a597501b85d067c5ace1d2"
+
+  - id: "PROC-PROOF-LEDGER"
+    path: "data/processed/jaldrishti_catchment_proof_ledger.csv"
+    lineage: ["BASE-01", "BASE-02", "BASE-03", "PROC-PHASE7-EVIDENCE", "PROC-GEO-NAMES"]
+    producer: "scripts/build_explainability_ledger.py"
+    rows: 518
+    cols: 66
+    size_bytes: 686690
+    sha256: "01ce9afa286f5dde70c22bd6f74d859c212c4d9734485169a987a67223f07621"
+
+  - id: "PROC-CONSENSUS-AUDIT"
+    path: "data/processed/jaldrishti_consensus_priority_audit.csv"
+    lineage: ["BASE-01", "BASE-03"]
+    producer: "src/jaldrishti/consensus_audit_engine.py"
+    rows: 518
+    cols: 46
+    size_bytes: 251974
+    sha256: "85bece275a30aca3fd7aca0d81ef226179e6bb702f96a95b81e3f76669696ccb"
+
+  - id: "PROC-GW-VALIDATION"
+    path: "data/processed/jaldrishti_groundwater_validation_results.csv"
+    lineage: ["SRC-RAW-CGWB-OBS", "BASE-01", "BASE-04"]
+    producer: "scripts/validate_independent_evidence.py"
+    rows: 370
+    cols: 6
+    size_bytes: 22597
+    sha256: "db2dbe8df5730f4caf51b33782bf71abe6c4cdcd1ff2d142e4e80d46bde83c94"
+
+  - id: "PROC-INFRA-LEDGER"
+    path: "data/processed/jaldrishti_infrastructure_by_catchment.csv"
+    lineage: ["BASE-04"]
+    producer: "scripts/triangulate_groundwater_and_infrastructure.py"
+    rows: 518
+    cols: 21
+    size_bytes: 94836
+    sha256: "ee211c4630b24286c57f1e705962601c80e4e825e06d2a341b6f206cf1963c40"
+
+  - id: "PROC-MCDA-RANKINGS"
+    path: "data/processed/jaldrishti_mcda_scenario_rankings.csv"
+    lineage: ["BASE-03"]
+    producer: "src/jaldrishti/mcda_sensitivity_engine.py"
+    rows: 518
+    cols: 23
+    size_bytes: 97323
+    sha256: "692b7dc9b7d56e5a964a452348c3086906f0e1d1630e26a6761306a2f875e982"
+
+  - id: "PROC-MCDA-SUMMARY"
+    path: "data/processed/jaldrishti_mcda_scenario_summary.csv"
+    lineage: ["PROC-MCDA-RANKINGS"]
+    producer: "src/jaldrishti/mcda_sensitivity_engine.py"
+    rows: 7
+    cols: 9
+    size_bytes: 1340
+    sha256: "e8d97986d048d16264ac6b8af19c471d71866909aa652004e50195534f37cb2c"
+
+  - id: "PROC-PHASE7-EVIDENCE"
+    path: "data/processed/jaldrishti_phase7_evidence_assessment.csv"
+    lineage: ["BASE-01", "BASE-02", "BASE-03", "SRC-RAW-CGWB-OBS", "SRC-RAW-GSDA-MANUAL"]
+    producer: "scripts/triangulate_groundwater_and_infrastructure.py"
+    rows: 518
+    cols: 26
+    size_bytes: 283343
+    sha256: "051369b9919342731069eee915b35d9212da34ff681f1ce14f1fe4a9129449a6"
+
+  - id: "PROC-SHP-MAIN"
+    path: "data/processed/jaldrishti_scored_watersheds.shp"
+    lineage: ["HydroATLAS Level 8", "PROC-MCDA-SCORES-CSV"]
+    producer: "src/jaldrishti/mcda_framework.py"
+    rows: 518
+    cols: null
+    size_bytes: 1343024
+    sha256: "b600ca7cf8decf872b11cdcc2bb947c6ea9c7748bd2451d90c4b268f0339e372"
+
+  - id: "PROC-SHP-DBF"
+    path: "data/processed/jaldrishti_scored_watersheds.dbf"
+    lineage: ["PROC-SHP-MAIN"]
+    producer: "src/jaldrishti/mcda_framework.py"
+    rows: 518
+    cols: null
+    size_bytes: 22435
+    sha256: "37b24f41f57e1fd63f8194d0844669ec04b2af954d8039d9d527e201813b5d0e"
+
+  - id: "PROC-SHP-SHX"
+    path: "data/processed/jaldrishti_scored_watersheds.shx"
+    lineage: ["PROC-SHP-MAIN"]
+    producer: "src/jaldrishti/mcda_framework.py"
+    rows: 518
+    cols: null
+    size_bytes: 4244
+    sha256: "e6cd7ac9a7e3399e398ce3c7e0e015f38f045516e0a7c96f55d6ddb5e68f5568"
+
+  - id: "PROC-SHP-PRJ"
+    path: "data/processed/jaldrishti_scored_watersheds.prj"
+    lineage: ["PROC-SHP-MAIN"]
+    producer: "src/jaldrishti/mcda_framework.py"
+    rows: null
+    cols: null
+    size_bytes: 335
+    sha256: "de5c1395a1ffc517ee2112b217c89595d01a7944eb65374c06547d4771b29167"
+
+  - id: "PROC-SHP-FIX"
+    path: "data/processed/jaldrishti_scored_watersheds.fix"
+    lineage: ["PROC-SHP-MAIN"]
+    producer: "src/jaldrishti/mcda_framework.py"
+    rows: null
+    cols: null
+    size_bytes: 6229
+    sha256: "4f569db8f1cf73acbb551f8d015cabfc8dfbe288bf4f8bb5b8f3cdc59cadb8d2"
+
+  - id: "PROC-MCDA-SCORES-CSV"
+    path: "data/processed/jaldrishti_watersheds_mcda_scores.csv"
+    lineage: ["PROC-WATERSHEDS-V1"]
+    producer: "src/jaldrishti/mcda_framework.py"
+    rows: 518
+    cols: 55
+    size_bytes: 371759
+    sha256: "9f3fc388b2b14cac5b9b6d3fc7f6eb3931e3fdfc4fb2c5a7d374b6a6a98955b5"
+
+  - id: "PROC-MCDA-SCORES-GPKG"
+    path: "data/processed/jaldrishti_watersheds_mcda_scores.gpkg"
+    lineage: ["PROC-MCDA-SCORES-CSV"]
+    producer: "src/jaldrishti/mcda_framework.py"
+    rows: 518
+    cols: null
+    size_bytes: 2121728
+    sha256: "acea15a934cc128fa47e6a5b837489c58ef80b493d052c8b077169bbdda668c0"
+
+  - id: "PROC-WATERSHEDS-V1"
+    path: "data/processed/jaldrishti_watersheds_with_village_indicators.csv"
+    lineage: ["PROC-VILLAGES-V1", "HydroATLAS Level 8"]
+    producer: "src/jaldrishti/spatial_aggregation.py"
+    rows: 518
+    cols: 32
+    size_bytes: 207278
+    sha256: "fd18bd444417faeb6ba99a2910f9990804d744583b8ab7031056c2fae0262dfa"
+
+  - id: "PROC-WATERSHEDS-V1-GPKG"
+    path: "data/processed/jaldrishti_watersheds_with_village_indicators.gpkg"
+    lineage: ["PROC-WATERSHEDS-V1"]
+    producer: "src/jaldrishti/spatial_aggregation.py"
+    rows: 518
+    cols: null
+    size_bytes: 1994752
+    sha256: "201d4c52b24564e1b4655dd6c7bc447093250c9355c1c1166c5f560820267ff9"
+
+  - id: "PROC-WATERSHEDS-V2"
+    path: "data/processed/jaldrishti_watersheds_with_village_indicators_v2.csv"
+    lineage: ["PROC-VILLAGES-V1", "HydroATLAS Level 8"]
+    producer: "src/jaldrishti/spatial_aggregation.py"
+    rows: 518
+    cols: 46
+    size_bytes: 339207
+    sha256: "93585556df7f91825e1efe4664d224e3fc2a4c437317e815efa8c6f9b01a4843"
+
+  - id: "PROC-WATERSHEDS-V2-GPKG"
+    path: "data/processed/jaldrishti_watersheds_with_village_indicators_v2.gpkg"
+    lineage: ["PROC-WATERSHEDS-V2"]
+    producer: "src/jaldrishti/spatial_aggregation.py"
+    rows: 518
+    cols: null
+    size_bytes: 2088960
+    sha256: "4663e429f2a8e6a91ccc278a5a83b3e218add549d641f33ffeb2b3ed35e3317a"
+
+  - id: "PROC-VILLAGES-V1"
+    path: "data/processed/maharashtra_village_integrated_indicators_v1.csv"
+    lineage: ["SRC-RAW-RAINFALL-V2", "SRC-RAW-LULC-2021", "SRC-RAW-SOILGRIDS-V2", "SRC-RAW-TERRAIN-V2"]
+    producer: "scripts/build_village_integrated_indicators.py"
+    rows: 44468
+    cols: 69
+    size_bytes: 46442715
+    sha256: "cada05b8bd9d6de6c05c16e9fc0b9d2af5d8700ae707a9cb80863309da939959"

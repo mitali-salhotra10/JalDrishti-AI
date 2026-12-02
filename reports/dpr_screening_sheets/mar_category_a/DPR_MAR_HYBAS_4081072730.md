@@ -32,7 +32,7 @@
   - Sand Content: `228.5 g/kg` (`22.9%`)
   - Silt Content: `296.6 g/kg`
   - Soil Organic Carbon: `125.0 dg/kg`
-- **Infiltration Capacity Proxy**: `0.80 cm/hr`
+- **Soil Permeability Index (Texture Ratio)**: `0.80` (dimensionless: `(Sand + 0.5 * Silt) / (Clay + 1.0)`)
 - **Terrain Topography**: Mean Slope: `3.12°`, Mean Elevation: `587.1 m amsl`
 - **Climate & Rainfall Baseline**: Annual Precipitation: `681.4 mm/year`, Historical Drought Frequency: `10.6%` (`2 severe drought years in 2001–2025`)
 - **Agricultural Land Use**: Cropland Fraction: `79.8%`

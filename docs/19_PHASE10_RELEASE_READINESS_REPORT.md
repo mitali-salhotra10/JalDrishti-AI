@@ -51,13 +51,17 @@ All operational calculations, dashboard visualizations, and DPR screening sheets
 | Dataset / Asset File | Role & Scope | Rows | Columns | SHA-256 Cryptographic Hash |
 |:---|:---|:---:|:---:|:---|
 | `data/processed/jaldrishti_phase7_evidence_assessment.csv` | **Authoritative Evidence Assessment Ledger** | 518 | 26 | `051369b9919342731069eee915b35d9212da34ff681f1ce14f1fe4a9129449a6` |
-| `data/processed/jaldrishti_infrastructure_by_catchment.csv` | **Authoritative Infrastructure & Policy Ledger** | 518 | 20 | `ee211c4630b24286c57f1e705962601c80e4e825e06d2a341b6f206cf1963c40` |
-| `data/processed/jaldrishti_groundwater_validation_results.csv` | **Authoritative Groundwater Observation Results** | 518 | 6 | `db2dbe8df5730f4caf51b33782bf71abe6c4cdcd1ff2d142e4e80d46bde83c94` |
-| `data/processed/jaldrishti_mcda_scenario_rankings.csv` | **Protected Phase 3 Baseline** (7 MCDA scenarios) | 518 | 17 | `692b7dc9b7d56e5a964a452348c3086906f0e1d1630e26a6761306a2f875e982` |
-| `data/processed/jaldrishti_consensus_priority_audit.csv` | **Protected Phase 4 Baseline** (Consensus audit) | 518 | 42 | `85bece275a30aca3fd7aca0d81ef226179e6bb702f96a95b81e3f76669696ccb` |
-| `data/processed/jaldrishti_watersheds_with_village_indicators_v2.csv` | **Protected Phase 3/4 Baseline** (Catchment indicators) | 518 | 57 | `93585556df7f91825e1efe4664d224e3fc2a4c437317e815efa8c6f9b01a4843` |
+| `data/processed/jaldrishti_infrastructure_by_catchment.csv` | **Authoritative Infrastructure & Policy Ledger** | 518 | 21 | `ee211c4630b24286c57f1e705962601c80e4e825e06d2a341b6f206cf1963c40` |
+| `data/processed/jaldrishti_groundwater_validation_results.csv` | **Authoritative Groundwater Observation Results** (370 rows x 6 columns) | 370 | 6 | `db2dbe8df5730f4caf51b33782bf71abe6c4cdcd1ff2d142e4e80d46bde83c94` |
+| `data/processed/jaldrishti_mcda_scenario_rankings.csv` | **Protected Phase 4 Baseline** (518 rows x 23 columns; 7 scenarios) | 518 | 23 | `692b7dc9b7d56e5a964a452348c3086906f0e1d1630e26a6761306a2f875e982` |
+| `data/processed/jaldrishti_consensus_priority_audit.csv` | **Protected Phase 5 Baseline** (518 rows x 46 columns; consensus audit) | 518 | 46 | `85bece275a30aca3fd7aca0d81ef226179e6bb702f96a95b81e3f76669696ccb` |
+| `data/processed/jaldrishti_watersheds_with_village_indicators_v2.csv` | **Protected Phase 3 Baseline** (518 rows x 46 columns; catchment indicators) | 518 | 46 | `93585556df7f91825e1efe4664d224e3fc2a4c437317e815efa8c6f9b01a4843` |
 | `data/processed/jaldrishti_scored_watersheds.shp` | **Protected Phase 2 Baseline** (Catchment polygon layer) | 518 | — | `b600ca7cf8decf872b11cdcc2bb947c6ea9c7748bd2451d90c4b268f0339e372` |
-| `data/raw/ground_water_level_manual_quarterly_maharashtra_1970_2025.csv` | **Raw GSDA Ground Water Records** (1970–2025) | 70,513 | 11 | `01b972e382fa66380c558b02fc94f101168fc330833a6fa4ea7205dc1b3a1a67` |
+| `data/raw/ground_water_level_manual_quarterly_maharashtra_1970_2025.csv` | **Raw GSDA Ground Water Records** (636,605 rows x 14 columns; 1970–2025) | 636,605 | 14 | `5003c9030b34df310f0bdd0527df022b9b0e73aa780b5bbacc88cc49d1be0eb6` |
+
+> **Stage 1 Inline Erratum Note (Table 3 Historical Preservation vs. Verified Provenance):**
+> - **Superseded Phase 10 Draft Table Cells:** The original Phase 10 draft of Table 3 misstated several column/row counts and one raw GSDA checksum due to copying stale preliminary notes: `jaldrishti_infrastructure_by_catchment.csv` as `518 x 20` (actual: `518 x 21`), `jaldrishti_groundwater_validation_results.csv` as `518 x 6` (actual Phase 6 monitored-basin table: `370 x 6`), `jaldrishti_mcda_scenario_rankings.csv` as `Protected Phase 3 Baseline` / `518 x 17` (actual Phase 4: `518 x 23`), `jaldrishti_consensus_priority_audit.csv` as `Protected Phase 4 Baseline` / `518 x 42` (actual Phase 5: `518 x 46`), `jaldrishti_watersheds_with_village_indicators_v2.csv` as `518 x 57` (actual Phase 3: `518 x 46`), and raw GSDA `ground_water_level_manual_quarterly_maharashtra_1970_2025.csv` as `70,513 rows x 11 columns` with hash `01b972e382fa66380c558b02fc94f101168fc330833a6fa4ea7205dc1b3a1a67` (originating from an earlier filtered subset digest; actual archived GSDA CSV on disk is `636,605 rows x 14 columns` with hash `5003c9030b34df310f0bdd0527df022b9b0e73aa780b5bbacc88cc49d1be0eb6`).
+> - **Preserved Continuity & Current Status:** The actual underlying Phase 3/4 protected CSV/shapefile datasets and all four protected baseline SHA-256 hashes were never altered—only the written table metadata in this report was corrected during Stage 1 and independently registered in `config/data_sources_registry.yaml` (`39/39` assets verified). Future experimental `v3` groundwater recovery work (`3,761` GSDA trend wells) remains strictly separated from these baseline assets.
 
 ---
 

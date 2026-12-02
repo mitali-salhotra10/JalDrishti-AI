@@ -166,7 +166,7 @@ The audit examined whether this non-significant result indicates that the MCDA m
 - **Surface Water Harvesting (SWH)**: Evaluated independently of groundwater depth trends. SWH structures (nala bunds, check dams, continuous contour trenches, farm ponds) depend on surface runoff volume, terrain slope, and soil impermeability ($\text{clay} \ge 380\text{ g/kg}$) to prevent seepage in unlined impoundments.
 - **Consensus Tier 1 SWH Breakdown ($N = 76$)**:
   - **Category A (Potential New Infrastructure Assessment - SWH)**: **75 catchments (98.7%)** qualify based on high clay impermeability, agricultural cropland draft, and surface drainage density.
-  - **Category D (Insufficient Evidence)**: **1 catchment (`4081066200`)** with low boundary mapping coverage.
+  - **Category D (Insufficient Evidence)**: **1 catchment (`4080031450`)** with partial border village coverage (`3.54% < 50%`), requiring border/field baseline verification. *(Note: earlier exploratory notes mis-cited `4081066200`, which is Tier 3 with 100.0% coverage; Stage 1 reconciled.)*
 
 ---
 

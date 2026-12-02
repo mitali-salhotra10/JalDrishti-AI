@@ -33,7 +33,7 @@
   - Sand Content: `{{SAND_G_KG}} g/kg` (`{{SAND_PCT}}%`)
   - Silt Content: `{{SILT_G_KG}} g/kg`
   - Soil Organic Carbon: `{{SOC_DG_KG}} dg/kg`
-- **Infiltration Capacity Proxy**: `{{INFILTRATION_CAPACITY_CM_HR}} cm/hr`
+- **Soil Permeability Index (Texture Ratio)**: `{{SOIL_PERMEABILITY_INDEX_RATIO}}` (dimensionless ratio: `(Sand + 0.5 * Silt) / (Clay + 1.0)`)
 - **Terrain Topography**: Mean Slope: `{{MEAN_SLOPE_DEG}}°`, Mean Elevation: `{{MEAN_ELEVATION_M}} m amsl`
 - **Climate & Rainfall Baseline**: Annual Precipitation: `{{MEAN_PRECIP_MM_YR}} mm/year`, Historical Drought Frequency: `{{DROUGHT_FREQUENCY_PCT}}%` (`{{DROUGHT_YEARS_COUNT}} severe drought years in 2001–2025`)
 - **Agricultural Land Use**: Cropland Fraction: `{{CROPLAND_PCT}}%` of catchment area

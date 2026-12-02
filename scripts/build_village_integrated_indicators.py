@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-WORKSPACE = Path(r"c:\Users\MITALI SALHOTRA\OneDrive\Desktop\JalDrishti")
+WORKSPACE = Path(__file__).resolve().parent.parent
 RAW_DIR = WORKSPACE / "data" / "raw"
 PROCESSED_DIR = WORKSPACE / "data" / "processed"
 DOCS_DIR = WORKSPACE / "docs"

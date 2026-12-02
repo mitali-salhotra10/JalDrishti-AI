@@ -107,8 +107,13 @@ The data ingestion pipeline in `app.py` (`load_all_data()`) was audited against 
   - **MAR Category C**: Exactly **56 catchments** (73.7% of Tier 1; high clay/low infiltration).
   - **MAR Category D**: Exactly **8 catchments** (10.5% of Tier 1; stable/recovering groundwater).
   - **SWH Category A**: Exactly **75 catchments** (98.7% of Tier 1; viable surface terrain).
-  - **SWH Category D**: Exactly **1 catchment** (1.3% of Tier 1; steep slope barrier $> 15^\circ$).
+  - **SWH Category D**: Exactly **1 catchment** (`4080031450`; 1.3% of Tier 1 — partial border village coverage `3.54% < 50%`, requiring baseline verification; mean slope `8.47°`).
   - **Category B (Maintenance Only)**: Exactly **0 catchments** statewide.
+
+> **Stage 1 Inline Erratum Note (Historical Context vs. Verified Implementation):**
+> - **Superseded Statement:** Earlier Phase 9 narrative text at line 110 read `"SWH Category D: Exactly 1 catchment (1.3% of Tier 1; steep slope barrier > 15°)"` and summarized the 56 `MAR Category C` catchments briefly as `"high clay/low infiltration"`.
+> - **Corrected Interpretation (Verified Phase 7 Implementation):** Direct verification of `scripts/triangulate_groundwater_and_infrastructure.py` and `data/processed/jaldrishti_phase7_evidence_assessment.csv` confirms that `SWH Category D` (`HYBAS_ID 4080031450`) was assigned because of **partial border village coverage (`3.54% < 50%`)**, not a `> 15°` slope barrier (`village_slope_mean_deg = 8.47°`), and the 56 `MAR Category C` catchments were routed by Phase 7 rule (`Tier 1`, `coverage >= 50%`, `wells >= 2`, and non-depleting/inconclusive shallow trend `gw_depth_trend_median_m_yr <= 0` or `NaN`).
+> - **Distinction Between Baseline, Research Findings, and Current Status:** Original Phase 7/9 classifications (`12` MAR Cat A, `56` MAR Cat C, `8` MAR Cat D, `75` SWH Cat A, `1` SWH Cat D) remain **100% unaltered**. Later Phase 2B research proposed structure- and hydrogeological-zone-specific slope/depth screening criteria (`8°–15°` vs `>15°`), which remain deferred pending field-validation governance and are NOT implemented in active code.
 
 ### 5.3 Non-Significant MAR Association ($\rho \approx -0.075, p \approx 0.16, N = 355$)
 The dashboard explicitly highlights the weak, non-significant correlation between physical MAR suitability and decadal groundwater trends. Confounders are documented in Section 5.3 of the User Guide and inside the Catchment Profiler:
