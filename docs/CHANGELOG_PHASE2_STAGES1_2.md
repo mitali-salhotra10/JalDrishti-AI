@@ -51,6 +51,10 @@
   - [`docs/STAGE2_SCIENTIFIC_CLARIFICATION_AUDIT.md`](STAGE2_SCIENTIFIC_CLARIFICATION_AUDIT.md)
   - [`docs/STAGE2_SEASONAL_KENDALL_VALIDATION.md`](STAGE2_SEASONAL_KENDALL_VALIDATION.md)
 
+- **Branch Reference Archive & Indexes Added:**
+  - Copied all `13` Phase 1/2/2B research reports, evidence registers, and approved Stage 1–5 specifications into [`docs/phase2_research/`](phase2_research/) (`00`–`10`, `JalDrishti_Credibility_and_UI_Implementation_Plan.md`, `JalDrishti_Report_Audit.md`).
+  - Updated [`README.md`](../README.md) and [`docs/README.md`](README.md) to reflect the All-India $\rightarrow$ Maharashtra Pilot $\rightarrow$ Stage 4 Multi-State $\rightarrow$ Full India Coverage flow, `68` passing tests, and Stage 1–2 `v3` deliverables.
+
 ---
 
 ## 4. Protected Baseline Verification
