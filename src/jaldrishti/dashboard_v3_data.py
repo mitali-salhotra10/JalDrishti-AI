@@ -54,6 +54,7 @@ _V3_DEFAULT_NUM_COLS: tuple[str, ...] = (
     "cgwb_well_ci_high_median_m_yr",
     "cgwb_seasonal_kendall_tau",
     "cgwb_seasonal_kendall_p",
+    "cgwb_well_depth_median_m",
     "cgwb_pre_wl_median_mbgl",
     "cgwb_post_wl_median_mbgl",
     "cgwb_seasonal_recharge_median_m",
