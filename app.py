@@ -19,6 +19,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+from scipy.stats import spearmanr
 from shapely.geometry import Point
 from streamlit_folium import st_folium
 
@@ -27,6 +28,12 @@ SRC_DIR = BASE_DIR / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from jaldrishti.dashboard_v3_data import (
+    CONFLICT_DISPLAY_MAP,
+    compute_soil_mass_balance_stats,
+    load_provenance_status,
+    merge_v3_analytics,
+)
 from jaldrishti.explainability_engine import PILLAR_SPEC, build_proof_ledger
 
 DATA_DIR = BASE_DIR / "data" / "processed"
@@ -226,11 +233,22 @@ def load_all_data():
         return "Scenario Sensitive"
 
     df["scenario_stability"] = df.apply(classify_stability, axis=1)
+    df, _v3_flags = merge_v3_analytics(df, project_root=BASE_DIR)
 
     gdf = gpd.read_file(DATA_DIR / "jaldrishti_scored_watersheds.shp")
     gdf["HYBAS_ID"] = gdf["HYBAS_ID"].astype(int)
     gdf_merged = gdf[["HYBAS_ID", "geometry"]].merge(df, on="HYBAS_ID", how="inner")
     return df, gdf_merged
+
+
+@st.cache_data(show_spinner=False)
+def load_runtime_provenance() -> dict:
+    """Cached Stage 1 provenance registry + Stage 2 v3 availability status."""
+    prov = load_provenance_status(project_root=BASE_DIR)
+    v3_dir = DATA_DIR / "v3"
+    prov["v3_gw_available"] = (v3_dir / "jaldrishti_gw_agency_stratified_v3.csv").is_file()
+    prov["v3_sk_exp_available"] = (v3_dir / "experimental_sk_covariance_sensitivity_v3.csv").is_file()
+    return prov
 
 
 # ---------------------------------------------------------------------------
@@ -742,6 +760,8 @@ def main():
     with st.spinner("Loading Maharashtra watershed data and mathematical proof ledger..."):
         try:
             df, gdf = load_all_data()
+            prov_status = load_runtime_provenance()
+            soil_mb = compute_soil_mass_balance_stats(df)
         except Exception as exc:
             st.error(f"Data loading error: {exc}")
             st.stop()
@@ -859,6 +879,26 @@ def main():
                 unsafe_allow_html=True,
             )
 
+        with st.expander("Data Provenance & v3 Status", expanded=False):
+            lock_txt = (
+                f"PASS ({prov_status['locked_asset_count']}/4 locked)"
+                if prov_status.get("baselines_all_pass")
+                else "Registry / Lock Check Unavailable"
+            )
+            v3_txt = "Active (CGWB + GSDA separated)" if prov_status.get("v3_gw_available") else "Fallback (Phase 7 only)"
+            sk_txt = "Active (Experimental HS-1984)" if prov_status.get("v3_sk_exp_available") else "Unavailable"
+            st.markdown(
+                f"<div style='font-size:11px;line-height:1.55;color:#334155;'>"
+                f"<strong>Phase 3/4 SHA-256 Locks:</strong> {lock_txt}<br>"
+                f"<strong>Registry Assets:</strong> {prov_status.get('raw_source_count', 0)} raw &middot; "
+                f"{prov_status.get('processed_asset_count', 0)} processed<br>"
+                f"<strong>Maharashtra CRS:</strong> <code>{prov_status.get('maharashtra_crs', 'EPSG:32643')}</code><br>"
+                f"<strong>Stage 2 v3 GW Ledger:</strong> {v3_txt}<br>"
+                f"<strong>Seasonal Kendall Sensitivity:</strong> {sk_txt}"
+                f"</div>",
+                unsafe_allow_html=True,
+            )
+
     # -------------------------------------------------------------------------
     # SINGLE CLEAN TOP HEADER + UNIFIED 5-WORKSPACE NAVIGATION BAR
     # -------------------------------------------------------------------------
@@ -970,6 +1010,7 @@ def main():
                 f_swh = int(df_f["needs_harvesting"].sum())
                 f_both = int((df_f["needs_recharge"] & df_f["needs_harvesting"]).sum())
                 f_unmon = int((df_f["total_monitoring_well_count"] == 0).sum())
+                f_mar_conf = int(df_f["mar_conflict_flag"].sum()) if "mar_conflict_flag" in df_f.columns else 0
                 st.markdown(
                     f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;">'
                     f'<div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:6px;padding:10px;">'
@@ -985,7 +1026,8 @@ def main():
                     f'</div>'
                     f'<div style="font-size:11.5px;color:#475569;line-height:1.5;">'
                     f'<strong>Dual MAR + SWH Eligible:</strong> {f_both} basins &middot; '
-                    f'<strong>Unmonitored Telemetry Gaps:</strong> {f_unmon} basins.<br>'
+                    f'<strong>MAR Conflict-Flagged:</strong> {f_mar_conf} (Cat A preserved) &middot; '
+                    f'<strong>Unmonitored:</strong> {f_unmon} basins.<br>'
                     f'Why SWH ({f_swh}) &gt; MAR ({f_mar}): Deccan vertisols (high clay) favor check dams, '
                     f'while MAR requires verified decadal depletion (&beta; &gt; 0) and &ge;2 monitoring wells.'
                     f'</div>',
@@ -1013,11 +1055,18 @@ def main():
                 if sub_df.empty:
                     st.info("No catchments match this category under current filters.")
                     return
-                show = sub_df[[
+                cols_w = [
                     "HYBAS_ID", "display_area_name", "district", "rank_median_planning",
-                    "score_S2_AHP_Expert", "gw_depth_trend_median_m_yr", "mar_short", "swh_short", "top_drivers_summary"
-                ]].head(12).copy()
-                show.columns = ["Catchment ID", "Watershed", "District", "Rank", "AHP Score", "GW Trend (m/yr)", "MAR", "SWH", "Top Mathematical Drivers"]
+                    "score_S2_AHP_Expert", "gw_depth_trend_median_m_yr", "mar_short", "swh_short",
+                ]
+                hdrs_w = ["Catchment ID", "Watershed", "District", "Rank", "AHP Score", "GW Trend (m/yr)", "MAR", "SWH"]
+                if tab_key == "mar" and "conflict_class" in sub_df.columns:
+                    cols_w.append("conflict_class")
+                    hdrs_w.append("GW Conflict Status (v3)")
+                cols_w.append("top_drivers_summary")
+                hdrs_w.append("Top Mathematical Drivers")
+                show = sub_df[cols_w].head(12).copy()
+                show.columns = hdrs_w
                 st.dataframe(show, use_container_width=True, hide_index=True, height=250)
 
                 jc1, jc2 = st.columns([4, 1])
@@ -1081,6 +1130,101 @@ def main():
                     fig_bar.update_layout(xaxis_tickangle=-35, xaxis_title="", yaxis_title="Urgent Basins")
                     st.plotly_chart(fig_bar, use_container_width=True, theme=None)
 
+        # Row 5: Environmental Stress vs Groundwater Response Scatter + Data Quality & Provenance
+        r5_left, r5_right = st.columns([6, 5])
+        with r5_left:
+            with st.container(border=True):
+                st.markdown('<div class="jd-card-title">Environmental Stress vs. Groundwater Response (Hydrogeological Diagnostic)</div>', unsafe_allow_html=True)
+                sc_c1, sc_c2 = st.columns(2)
+                with sc_c1:
+                    agency_opts = ["Phase 6/7 Baseline Trend (CGWB)"]
+                    if prov_status.get("v3_gw_available"):
+                        agency_opts = [
+                            "GSDA Shallow Dugwells (v3, 2015-2024)",
+                            "CGWB Observation Wells (v3, 2015-2023)",
+                            "Phase 6/7 Baseline Trend (CGWB)",
+                        ]
+                    ag_choice = st.selectbox("Groundwater Response Agency:", agency_opts, key="ov_scatter_ag")
+                with sc_c2:
+                    stress_choice = st.selectbox(
+                        "Environmental Stress Axis:",
+                        ["S4 MAR Suitability Score (0-100)", "S2 AHP Composite Score (0-100)"],
+                        key="ov_scatter_x",
+                    )
+
+                y_col = "gw_depth_trend_median_m_yr"
+                if "GSDA" in ag_choice and "gsda_trend_median_m_yr" in df_f.columns:
+                    y_col = "gsda_trend_median_m_yr"
+                elif "CGWB Observation" in ag_choice and "cgwb_trend_median_m_yr" in df_f.columns:
+                    y_col = "cgwb_trend_median_m_yr"
+
+                x_col = "score_S4_Managed_Aquifer_Recharge" if "S4" in stress_choice else "score_S2_AHP_Expert"
+                sc_df = df_f[[
+                    "HYBAS_ID", "display_area_name", "district", x_col, y_col,
+                    "conflict_class", "provisional_action_category_MAR",
+                ]].dropna(subset=[x_col, y_col]).copy()
+
+                if len(sc_df) < 3:
+                    st.info("Insufficient monitored catchments in active slice for correlation scatter.")
+                else:
+                    rho_val, p_val = spearmanr(sc_df[x_col], sc_df[y_col])
+                    sc_df["Conflict Status"] = sc_df["conflict_class"].map(
+                        lambda c: CONFLICT_DISPLAY_MAP.get(c, (str(c), "#94A3B8"))[0]
+                    )
+                    sc_df["MAR Cat A"] = sc_df["provisional_action_category_MAR"].str.startswith("Category A")
+                    color_map = {lbl: hex_c for lbl, hex_c in CONFLICT_DISPLAY_MAP.values()}
+                    fig_scat = px.scatter(
+                        sc_df,
+                        x=x_col,
+                        y=y_col,
+                        color="Conflict Status",
+                        symbol="MAR Cat A",
+                        color_discrete_map=color_map,
+                        hover_name="display_area_name",
+                        hover_data={"district": True, "HYBAS_ID": True, x_col: ":.2f", y_col: ":+.3f"},
+                    )
+                    fig_scat.add_hline(y=0.0, line_dash="dash", line_color="#475569", annotation_text="beta = 0 (Depletion > 0 / Recovery <= 0)")
+                    chart_theme(fig_scat, f"Spearman rho = {rho_val:+.4f} (p = {p_val:.3g}, N = {len(sc_df)})", height=320)
+                    fig_scat.update_layout(
+                        xaxis_title=stress_choice,
+                        yaxis_title="Pre-Monsoon Depth Trend beta (m/yr)",
+                        legend_title="",
+                    )
+                    st.plotly_chart(fig_scat, use_container_width=True, theme=None)
+                    st.caption(
+                        "Why macro suitability diverges from observed pumping drawdown: intense agricultural extraction in flat "
+                        "clay vertisols causes depletion where natural surface infiltration is low, while shallow dugwells capture rapid monsoon recovery."
+                    )
+
+        with r5_right:
+            with st.container(border=True):
+                st.markdown('<div class="jd-card-title">Data Quality, Telemetry Coverage &amp; Provenance Health</div>', unsafe_allow_html=True)
+                n_trend_v3 = int(df["has_valid_premonsoon_trend_v3"].sum()) if "has_valid_premonsoon_trend_v3" in df.columns else int(df["gw_depth_trend_median_m_yr"].notna().sum())
+                gsda_short_n = int(df["gsda_short_record_well_count"].sum()) if "gsda_short_record_well_count" in df.columns and df["gsda_short_record_well_count"].notna().any() else 0
+                gsda_trend_n = int(df["gsda_trend_well_count"].sum()) if "gsda_trend_well_count" in df.columns and df["gsda_trend_well_count"].notna().any() else 0
+                max_mb_err = soil_mb.get("max_abs_err_g_kg", np.nan)
+                mb_err_txt = f"{max_mb_err:.3f} g/kg" if pd.notna(max_mb_err) else "N/A"
+                dq_rows = [
+                    {"Check": "Protected Baseline SHA-256 Locks", "Verified Status": "4 / 4 PASS (Immutable)" if prov_status.get("baselines_all_pass") else "Registry Unavailable"},
+                    {"Check": "Registered Data Assets (YAML)", "Verified Status": f"{prov_status.get('raw_source_count', 0)} raw · {prov_status.get('processed_asset_count', 0)} processed"},
+                    {"Check": "Soil Texture Mass Conservation", "Verified Status": f"{soil_mb.get('pass_count', 0)} / {soil_mb.get('valid_count', 0)} mapped PASS (max err {mb_err_txt})"},
+                    {"Check": "CGWB + GSDA Monitoring Wells", "Verified Status": f"{int(df['cgwb_monitoring_well_count'].sum()):,} CGWB + {int(df['gsda_monitoring_well_count'].sum()):,} GSDA"},
+                    {"Check": "GSDA Short-Record Retention (v3)", "Verified Status": f"{gsda_trend_n:,} trend-eligible + {gsda_short_n:,} short-record" if prov_status.get("v3_gw_available") else "v3 GW Unavailable (Fallback)"},
+                    {"Check": "Valid Pre-Monsoon Trend Basins", "Verified Status": f"{n_trend_v3} / {n_total} ({n_trend_v3 / n_total * 100:.1f}%)"},
+                ]
+                st.dataframe(pd.DataFrame(dq_rows), use_container_width=True, hide_index=True, height=245)
+
+                cov_counts = (
+                    df_f["village_coverage_flag"]
+                    .value_counts()
+                    .rename_axis("Coverage Flag")
+                    .reset_index(name="Basins")
+                )
+                fig_cov = px.bar(cov_counts, x="Coverage Flag", y="Basins", color_discrete_sequence=["#256D68"])
+                chart_theme(fig_cov, "Boundary Coverage Quality (Active Slice)", height=180)
+                fig_cov.update_layout(xaxis_title="", yaxis_title="Basins")
+                st.plotly_chart(fig_cov, use_container_width=True, theme=None)
+
     # =========================================================================
     # WORKSPACE 2 — PRIORITY MAP & CATCHMENT PROOF INSPECTOR
     # =========================================================================
@@ -1108,12 +1252,13 @@ def main():
             if "map_layer" not in st.session_state:
                 st.session_state["map_layer"] = "urgency"
 
-            lt_cols = st.columns(5)
+            lt_cols = st.columns(6)
             layer_opts = [
                 ("urgency", "Priority"),
                 ("score", "AHP Score"),
                 ("conf", "Confidence"),
                 ("gw", "GW Trend"),
+                ("conflict", "GW Conflict"),
                 ("soil", "Soil Type"),
             ]
             for col, (lk, llbl) in zip(lt_cols, layer_opts):
@@ -1145,6 +1290,7 @@ def main():
                     "HYBAS_ID", "display_area_name", "district", "rank_median_planning",
                     "score_S2_AHP_Expert", "urgency", "confidence_tier",
                     "gw_depth_trend_median_m_yr", "total_monitoring_well_count",
+                    "conflict_class", "mar_conflict_flag",
                     "village_infiltration_proxy", "village_coverage_pct",
                     "top_drivers_summary", "geometry",
                 ]
@@ -1155,6 +1301,9 @@ def main():
                 gdf_simple["gw_lbl"] = gdf_simple.apply(
                     lambda r: f"{plain_trend(r['gw_depth_trend_median_m_yr'])} ({int(r['total_monitoring_well_count'])} wells)",
                     axis=1,
+                )
+                gdf_simple["conflict_lbl"] = gdf_simple["conflict_class"].apply(
+                    lambda c: CONFLICT_DISPLAY_MAP.get(c, (str(c), "#94A3B8"))[0]
                 )
                 gdf_simple["cov_lbl"] = gdf_simple["village_coverage_pct"].apply(lambda x: f"{float(x):.1f}%")
 
@@ -1194,6 +1343,11 @@ def main():
                             color = GW_COLORS["stable"]
                         else:
                             color = GW_COLORS["rising"]
+                    elif layer == "conflict":
+                        cc = str(p.get("conflict_class", "UNAVAILABLE_V3_FALLBACK"))
+                        color = CONFLICT_DISPLAY_MAP.get(cc, ("", "#94A3B8"))[1]
+                        if cc in ("UNMONITORED_OR_NO_TREND", "UNAVAILABLE_V3_FALLBACK"):
+                            dash, op = "4,3", 0.50
                     else:
                         inf = p.get("village_infiltration_proxy")
                         if inf is None or pd.isna(inf):
@@ -1214,8 +1368,8 @@ def main():
                 folium.GeoJson(
                     gdf_simple,
                     tooltip=folium.GeoJsonTooltip(
-                        fields=["display_area_name", "district", "rank_lbl", "score_lbl", "urgency", "gw_lbl", "cov_lbl", "top_drivers_summary"],
-                        aliases=["Watershed:", "District:", "Consensus Rank:", "AHP Score:", "Urgency:", "GW Telemetry:", "Village Coverage:", "Top Drivers:"],
+                        fields=["display_area_name", "district", "rank_lbl", "score_lbl", "urgency", "gw_lbl", "conflict_lbl", "cov_lbl", "top_drivers_summary"],
+                        aliases=["Watershed:", "District:", "Consensus Rank:", "AHP Score:", "Urgency:", "GW Telemetry:", "Dual-Agency Status:", "Village Coverage:", "Top Drivers:"],
                         sticky=True,
                     ),
                     style_function=style_fn,
@@ -1269,6 +1423,12 @@ def main():
                         ("#94A3B8", "Stable (-0.05 to 0 m/yr)"),
                         ("#27AE60", "Rising (< -0.05 m/yr)"),
                         ("#E2E8F0", "Inconclusive / Unmonitored"),
+                    ]
+                elif layer == "conflict":
+                    legend_items = [
+                        (hex_c, f"{lbl} ({int((gdf_f['conflict_class'] == code).sum())})")
+                        for code, (lbl, hex_c) in CONFLICT_DISPLAY_MAP.items()
+                        if (gdf_f["conflict_class"] == code).any()
                     ]
                 else:
                     legend_items = [
@@ -1397,6 +1557,21 @@ def main():
 
                 # --- TAB 2: Decoupled MAR vs SWH Screening Gate Proof ---
                 with it2:
+                    if bool(row.get("mar_conflict_flag", False)):
+                        c_b = row.get("cgwb_trend_median_m_yr")
+                        g_b = row.get("gsda_trend_median_m_yr")
+                        c_s = f"{float(c_b):+.3f} m/yr" if pd.notna(c_b) else "N/A"
+                        g_s = f"{float(g_b):+.3f} m/yr" if pd.notna(g_b) else "N/A"
+                        st.markdown(
+                            f'<div class="jd-proof-box" style="border-left-color:#D97706;background:#FFFBEB;">'
+                            f'<strong>MAR Agency / Depth Conflict Flagged (Category A Preserved — Not Auto-Downgraded)</strong><br>'
+                            f'<span style="font-size:11.5px;color:#334155;">'
+                            f'CGWB ({c_s}) and GSDA shallow dugwells ({g_s}) show opposing signs (<code>AGENCY_DEPTH_CONFLICT</code>). '
+                            f'MAR Category A screening eligibility remains intact per Phase 2 governance; verify deep vs. shallow basalt compartments via field VES before siting percolation vs. shaft structures.'
+                            f'</span></div>',
+                            unsafe_allow_html=True,
+                        )
+
                     gcol1, gcol2 = st.columns(2)
                     with gcol1:
                         st.markdown(
@@ -1419,7 +1594,7 @@ def main():
                         )
                         st.caption(row.get("provisional_screening_rationale_SWH", ""))
 
-                # --- TAB 3: Groundwater Telemetry Reliability & Data Caveats ---
+                # --- TAB 3: Dual-Agency Groundwater Comparison, CIs & Data Caveats ---
                 with it3:
                     trend_v = row.get("gw_depth_trend_median_m_yr")
                     trend_sd = row.get("gw_depth_trend_std_m_yr")
@@ -1427,20 +1602,89 @@ def main():
                     rech_v = row.get("gw_seasonal_recharge_median_m")
                     rech_str = f"+{float(rech_v):.2f} m" if pd.notna(rech_v) else "N/A"
 
-                    st.markdown(
-                        f'<div class="jd-proof-box">'
-                        f'<strong>Empirical Well Reliability:</strong> {row.get("gw_reliability_label", "")}<br>'
-                        f'<strong>Stations Mapped:</strong> {int(row["total_monitoring_well_count"])} total '
-                        f'(CGWB: {int(row["cgwb_monitoring_well_count"])}, GSDA: {int(row["gsda_monitoring_well_count"])}, '
-                        f'with >=5yr trend: {int(row.get("wells_with_trend_count", 0))})<br>'
-                        f'<strong>Theil-Sen Trend (2015-2024):</strong> {plain_trend(trend_v)} (Spread SD: {sd_str})<br>'
-                        f'<strong>Median Seasonal Rise (Delta h):</strong> {rech_str}'
-                        f'</div>',
-                        unsafe_allow_html=True,
-                    )
+                    c_code = str(row.get("conflict_class", "UNAVAILABLE_V3_FALLBACK"))
+                    c_lbl, c_hex = CONFLICT_DISPLAY_MAP.get(c_code, (c_code, "#64748B"))
+                    if prov_status.get("v3_gw_available") and c_code != "UNAVAILABLE_V3_FALLBACK":
+                        def _fmt_ci(lo, hi):
+                            return f"[{float(lo):+.3f}, {float(hi):+.3f}] m/yr" if (pd.notna(lo) and pd.notna(hi)) else "N/A"
+
+                        def _fmt_beta(val):
+                            return f"{float(val):+.4f} m/yr" if pd.notna(val) else "Inconclusive (<5 yrs)"
+
+                        def _fmt_sk(tau, p_1982, p_1984, vif):
+                            if pd.isna(p_1982):
+                                return "N/A (<3 yrs/season)"
+                            base_s = f"tau={float(tau):+.3f}, p(1982)={float(p_1982):.4f}"
+                            if pd.notna(p_1984):
+                                return f"{base_s} · <strong>Exp. HS-1984 p={float(p_1984):.4f}</strong> (VIF {float(vif):.2f})"
+                            return base_s
+
+                        st.markdown(
+                            f'<div class="jd-proof-box" style="border-left-color:{c_hex};">'
+                            f'<strong>Dual-Agency Status (No Blind Averaging):</strong> '
+                            f'<span style="color:{c_hex};font-weight:700;">{c_lbl}</span> '
+                            f'(<code>{c_code}</code>)<br>'
+                            f'<span style="font-size:11.5px;color:#334155;">{row.get("conflict_explanation", "")}</span>'
+                            f'</div>',
+                            unsafe_allow_html=True,
+                        )
+                        def _fmt_depth_pair(pre_v, post_v):
+                            p1 = f"{float(pre_v):.2f}" if pd.notna(pre_v) else "N/A"
+                            p2 = f"{float(post_v):.2f}" if pd.notna(post_v) else "N/A"
+                            return f"{p1} / {p2} m bgl"
+
+                        ag1, ag2 = st.columns(2)
+                        with ag1:
+                            c_cov = int(row.get("cgwb_monitoring_well_count", 0))
+                            c_tr = int(row.get("cgwb_trend_well_count", 0)) if pd.notna(row.get("cgwb_trend_well_count")) else 0
+                            st.markdown(
+                                f'<div class="jd-proof-box" style="border-left-color:#1457A8;">'
+                                f'<strong>CGWB (2015–2023 · Observation_Well)</strong><br>'
+                                f'&bull; Coverage: {c_cov} wells ({c_tr} with >=5 yr trend)<br>'
+                                f'&bull; Station-Slope Median: <strong>{_fmt_beta(row.get("cgwb_trend_median_m_yr"))}</strong><br>'
+                                f'&bull; Basin-Series Sen 95% CI: {_fmt_ci(row.get("cgwb_sen_ci_low_m_yr"), row.get("cgwb_sen_ci_high_m_yr"))}<br>'
+                                f'&bull; Median Pre/Post Depth: {_fmt_depth_pair(row.get("cgwb_pre_wl_median_mbgl"), row.get("cgwb_post_wl_median_mbgl"))}<br>'
+                                f'&bull; Seasonal Kendall: {_fmt_sk(row.get("cgwb_seasonal_kendall_tau"), row.get("cgwb_seasonal_kendall_p"), row.get("cgwb_sk_p_cov_adjusted_exp"), row.get("cgwb_sk_vif_exp"))}'
+                                f'</div>',
+                                unsafe_allow_html=True,
+                            )
+                        with ag2:
+                            g_cov = int(row.get("gsda_monitoring_well_count", 0))
+                            g_tr = int(row.get("gsda_trend_well_count", 0)) if pd.notna(row.get("gsda_trend_well_count")) else 0
+                            g_sh = int(row.get("gsda_short_record_well_count", 0)) if pd.notna(row.get("gsda_short_record_well_count")) else 0
+                            g_depth = row.get("gsda_well_depth_median_m")
+                            g_d_txt = f"{float(g_depth):.1f} m" if pd.notna(g_depth) else "N/A"
+                            st.markdown(
+                                f'<div class="jd-proof-box" style="border-left-color:#256D68;">'
+                                f'<strong>GSDA (2015–2024 · Dug Well, Unconfined)</strong><br>'
+                                f'&bull; Coverage: {g_cov} wells ({g_tr} trend + {g_sh} short-record; med depth {g_d_txt})<br>'
+                                f'&bull; Station-Slope Median: <strong>{_fmt_beta(row.get("gsda_trend_median_m_yr"))}</strong><br>'
+                                f'&bull; Basin-Series Sen 95% CI: {_fmt_ci(row.get("gsda_sen_ci_low_m_yr"), row.get("gsda_sen_ci_high_m_yr"))}<br>'
+                                f'&bull; Median Pre/Post Depth: {_fmt_depth_pair(row.get("gsda_pre_wl_median_mbgl"), row.get("gsda_post_wl_median_mbgl"))}<br>'
+                                f'&bull; Seasonal Kendall: {_fmt_sk(row.get("gsda_seasonal_kendall_tau"), row.get("gsda_seasonal_kendall_p"), row.get("gsda_sk_p_cov_adjusted_exp"), row.get("gsda_sk_vif_exp"))}'
+                                f'</div>',
+                                unsafe_allow_html=True,
+                            )
+                        st.caption(
+                            "Note: Unadjusted 1982 Seasonal Kendall p-values are exploratory across 4 quarters; Experimental Hirsch–Slack (1984) covariance adjustment accounts for intra-year seasonal dependence."
+                        )
+                    else:
+                        st.markdown(
+                            f'<div class="jd-proof-box">'
+                            f'<strong>Empirical Well Reliability:</strong> {row.get("gw_reliability_label", "")}<br>'
+                            f'<strong>Stations Mapped:</strong> {int(row["total_monitoring_well_count"])} total '
+                            f'(CGWB: {int(row["cgwb_monitoring_well_count"])}, GSDA: {int(row["gsda_monitoring_well_count"])}, '
+                            f'with >=5yr trend: {int(row.get("wells_with_trend_count", 0))})<br>'
+                            f'<strong>Theil-Sen Trend (2015-2024):</strong> {plain_trend(trend_v)} (Spread SD: {sd_str})<br>'
+                            f'<strong>Median Seasonal Rise (Delta h):</strong> {rech_str}'
+                            f'</div>',
+                            unsafe_allow_html=True,
+                        )
+
                     st.markdown(
                         f'<div class="jd-proof-box" style="border-left-color:#D97706;background:#FFFBEB;">'
                         f'<strong>Data Provenance &amp; Caveats</strong><br>'
+                        f'&bull; <strong>Baseline Phase 7 Trend / Rise:</strong> {plain_trend(trend_v)} (SD: {sd_str}; Delta h: {rech_str})<br>'
                         f'&bull; <strong>Boundary Coverage:</strong> {row.get("border_caveat_detail", "")}<br>'
                         f'&bull; <strong>Imputed Indicators:</strong> {row.get("imputed_indicators_note", "None")}<br>'
                         f'&bull; <strong>Structure Inventory:</strong> <code>{row.get("inventory_status", "")}</code> '
@@ -1671,9 +1915,11 @@ def main():
                     ("Priority Urgency", lambda r: str(r["urgency"])),
                     ("Evidence Confidence", lambda r: str(r["confidence_tier"])),
                     ("Scenario Stability", lambda r: f"{r['scenario_stability']} (IQR {r.get('rank_iqr_planning', 0):.0f})"),
-                    ("MAR Screening", lambda r: str(r["mar_short"])),
+                    ("MAR Screening", lambda r: f"{r['mar_short']} (Conflict Flagged)" if bool(r.get("mar_conflict_flag", False)) else str(r["mar_short"])),
                     ("SWH Screening", lambda r: str(r["swh_short"])),
-                    ("GW Trend (2015-2024)", lambda r: plain_trend(r["gw_depth_trend_median_m_yr"])),
+                    ("Dual-Agency Conflict (v3)", lambda r: str(r.get("conflict_class", "UNAVAILABLE_V3_FALLBACK"))),
+                    ("CGWB Trend (2015-2023)", lambda r: plain_trend(r.get("cgwb_trend_median_m_yr")) if pd.notna(r.get("cgwb_trend_median_m_yr")) else plain_trend(r["gw_depth_trend_median_m_yr"])),
+                    ("GSDA Trend (2015-2024)", lambda r: plain_trend(r.get("gsda_trend_median_m_yr")) if pd.notna(r.get("gsda_trend_median_m_yr")) else "N/A (v3 absent)"),
                     ("Well Reliability", lambda r: str(r.get("gw_reliability_label", ""))),
                     ("Village Coverage (%)", lambda r: f"{r['village_coverage_pct']:.1f}%"),
                     ("Topsoil Clay (%)", lambda r: f"{r['village_clay_0_5cm_g_kg']/10:.1f}%"),
@@ -1778,12 +2024,12 @@ def main():
             tbl = df_sorted[[
                 "rank_median_planning", "display_area_name", "district", "HYBAS_ID",
                 "score_S2_AHP_Expert", "urgency", "confidence_tier", "mar_short", "swh_short",
-                "gw_depth_trend_median_m_yr", "village_coverage_pct", "top_drivers_summary"
+                "conflict_class", "gw_depth_trend_median_m_yr", "village_coverage_pct", "top_drivers_summary"
             ]].copy()
             tbl.columns = [
                 "Rank", "Watershed", "District", "Catchment ID",
                 "AHP Score", "Priority", "Confidence", "MAR", "SWH",
-                "GW Trend (m/yr)", "Coverage %", "Top Mathematical Drivers"
+                "GW Conflict (v3)", "GW Trend (m/yr)", "Coverage %", "Top Mathematical Drivers"
             ]
             st.dataframe(
                 tbl,
@@ -1846,6 +2092,21 @@ def main():
                         use_container_width=True,
                         key="fd2_dl",
                     )
+
+        with st.expander("Data Provenance Registry & Protected Baseline SHA-256 Locks", expanded=False):
+            if prov_status.get("registry_available") and prov_status.get("baseline_results"):
+                lock_df = pd.DataFrame([
+                    {
+                        "Asset ID": r["id"],
+                        "Protected File": r["path"],
+                        "Status": r["status"],
+                        "SHA-256 Digest": r.get("actual_sha256", "MISSING"),
+                    }
+                    for r in prov_status["baseline_results"]
+                ])
+                st.dataframe(lock_df, use_container_width=True, hide_index=True)
+            else:
+                st.info("Provenance registry file not present; baseline SHA-256 lock table unavailable.")
 
     # Bottom Compact Statutory Footer
     st.markdown(

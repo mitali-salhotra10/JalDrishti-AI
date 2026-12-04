@@ -74,3 +74,31 @@ def test_provenance_status_and_soil_mass_balance(tmp_path: Path):
 
     for res in verify_locked_baselines(project_root=ROOT):
         assert res["status"] == "PASS"
+
+
+def test_app_load_all_data_and_all_five_workspaces_render_cleanly():
+    """Verify app.load_all_data() and AppTest across all 5 workspaces without exceptions."""
+    from streamlit.testing.v1 import AppTest
+    from app import load_all_data
+
+    df_master, _ = load_all_data()
+    assert len(df_master) == 518
+    assert int(df_master["needs_recharge"].sum()) == 12
+    assert int(df_master["needs_harvesting"].sum()) == 75
+    assert int(df_master["mar_conflict_flag"].sum()) == 8
+    assert "gsda_trend_median_m_yr" in df_master.columns
+    assert "cgwb_sk_p_cov_adjusted_exp" in df_master.columns
+
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45)
+    at.run()
+    assert len(at.exception) == 0, f"Overview exceptions: {[e.message for e in at.exception]}"
+    # Overview includes scatter + data quality controls
+    assert any(sb.key == "ov_scatter_ag" for sb in at.selectbox)
+
+    for page in ("Priority Map", "District View", "Compare", "All Results & Dossiers"):
+        at.button(key=f"top_nav_{page}").click().run()
+        assert len(at.exception) == 0, f"{page} exceptions: {[e.message for e in at.exception]}"
+        if page == "Priority Map":
+            at.button(key="layer_conflict").click().run()
+            assert len(at.exception) == 0, f"GW Conflict layer exception: {[e.message for e in at.exception]}"
+
