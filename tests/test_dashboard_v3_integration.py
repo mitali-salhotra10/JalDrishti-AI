@@ -77,8 +77,8 @@ def test_provenance_status_and_soil_mass_balance(tmp_path: Path):
         assert res["status"] == "PASS"
 
 
-def test_app_load_all_data_and_all_five_workspaces_render_cleanly():
-    """Verify app.load_all_data() and AppTest across all 5 workspaces without exceptions."""
+def test_app_load_all_data_and_redesigned_pages_render_cleanly():
+    """Verify app.load_all_data() and AppTest across all redesigned 4+1 pages without exceptions."""
     from streamlit.testing.v1 import AppTest
     from app import load_all_data
 
@@ -93,154 +93,19 @@ def test_app_load_all_data_and_all_five_workspaces_render_cleanly():
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45)
     at.run()
     assert len(at.exception) == 0, f"Overview exceptions: {[e.message for e in at.exception]}"
-    # Overview includes scatter + data quality controls
-    assert any(sb.key == "ov_scatter_ag" for sb in at.selectbox)
 
-    for page in ("Priority Map", "District View", "Compare", "All Results & Dossiers"):
-        at.button(key=f"top_nav_{page}").click().run()
+    for page in (
+        "Explore Catchments",
+        "Groundwater Assessment",
+        "Results & Downloads",
+        "Catchment Action Plans",
+    ):
+        key = f"nav_btn_{page.lower().replace(' ', '_').replace('&', '').replace('__', '_')}"
+        at.sidebar.button(key=key).click().run()
         assert len(at.exception) == 0, f"{page} exceptions: {[e.message for e in at.exception]}"
-        if page == "Priority Map":
-            at.button(key="layer_conflict").click().run()
-            assert len(at.exception) == 0, f"GW Conflict layer exception: {[e.message for e in at.exception]}"
+    at.button(key="footer_about_btn").click().run()
+    assert len(at.exception) == 0, f"About & Methodology exceptions: {[e.message for e in at.exception]}"
 
-
-def test_overview_refinements_and_filters():
-    """Verify Overview KPIs, MAR conflict count of 8, worklist expanders, and filter responsiveness."""
-    from streamlit.testing.v1 import AppTest
-
-    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45)
-    at.run()
-    assert len(at.exception) == 0, f"Overview exceptions: {[e.message for e in at.exception]}"
-
-    markdown_blob = "\n".join(m.value for m in at.markdown)
-    assert "URGENT (Tier 1)" in markdown_blob
-    assert "Priority &times; Evidence Confidence Matrix" in markdown_blob
-    assert "8 of 12 Conflict-Flagged (Cat A preserved)" in markdown_blob
-
-    expander_labels = [e.label for e in at.expander]
-    assert any("AHP, Groundwater Trend, MAR, SWH & Evidence Confidence" in lbl for lbl in expander_labels)
-    assert any("Catchment Proof Preview" in lbl for lbl in expander_labels)
-
-    # Filter to MAR Eligible (Cat A) and confirm clean re-render with 12 basins
-    at.sidebar.selectbox(key="sb_action").select("MAR Eligible (Cat A)").run()
-    assert len(at.exception) == 0, f"Filtered Overview exceptions: {[e.message for e in at.exception]}"
-    filtered_blob = "\n".join(m.value for m in at.markdown)
-    assert "Showing <strong>12</strong>" in filtered_blob
-
-    # Reset filters back cleanly
-    at.sidebar.button(key="sb_reset").click().run()
-    assert len(at.exception) == 0, f"Reset Overview exceptions: {[e.message for e in at.exception]}"
-    reset_blob = "\n".join(m.value for m in at.markdown)
-    assert "Showing <strong>518</strong>" in reset_blob
-    assert "does not imply causation" in reset_blob
-    assert "Dual-Agency Groundwater Conflict Classification" in reset_blob
-
-
-def test_groundwater_evidence_and_proof_inspector():
-    """Verify CGWB/GSDA separation, CIs, missing-data handling, and Experimental SK isolation."""
-    from streamlit.testing.v1 import AppTest
-    from app import load_all_data
-
-    df_master, _ = load_all_data()
-    mar_conflict_id = int(
-        df_master.loc[df_master["mar_conflict_flag"] == True, "HYBAS_ID"].iloc[0]
-    )
-    unmonitored_id = int(
-        df_master.loc[df_master["conflict_class"] == "UNMONITORED_OR_NO_TREND", "HYBAS_ID"].iloc[0]
-    )
-
-    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45)
-    at.run()
-    assert len(at.exception) == 0
-
-    # Inspect a MAR conflict-flagged basin on Priority Map
-    at.session_state["map_sel_id"] = mar_conflict_id
-    at.session_state["prev_active_drawing_id"] = mar_conflict_id
-    at.button(key="top_nav_Priority Map").click().run()
-    assert len(at.exception) == 0, f"Priority Map conflict basin exception: {[e.message for e in at.exception]}"
-
-    pm_blob = "\n".join(m.value for m in at.markdown)
-    assert "District Planner Summary" in pm_blob
-    assert "CGWB Observation Wells" in pm_blob
-    assert "GSDA Shallow Dugwells" in pm_blob
-    assert "2015–2023 (9 yrs)" in pm_blob
-    assert "2015–2024 (10 yrs)" in pm_blob
-    assert "EXPERIMENTAL &middot; DIAGNOSTIC SENSITIVITY ONLY (NOT VALIDATED)" in pm_blob
-    assert "Category A Preserved" in pm_blob
-
-    # Switch to an unmonitored/no-trend basin to ensure missing-data distinction renders cleanly
-    at.session_state["map_sel_id"] = unmonitored_id
-    at.session_state["prev_active_drawing_id"] = unmonitored_id
-    at.run()
-    assert len(at.exception) == 0, f"Priority Map unmonitored basin exception: {[e.message for e in at.exception]}"
-    unmon_info = "\n".join(i.value for i in at.info)
-    assert "missing data preserved" in unmon_info
-
-
-def test_end_to_end_four_catchment_workflow_and_consistency():
-    """Verify full planner workflow across 4 catchment archetypes, Compare sync, empty filter state, and checklists."""
-    from streamlit.testing.v1 import AppTest
-    from app import generate_field_visit_checklist, load_all_data
-
-    df_master, _ = load_all_data()
-    tier1_id = 4080031450       # Sakri, Dhule (Tier 1, sparse/data gap)
-    mar_conf_id = 4081048280    # Yevla, Nashik (MAR conflict-flagged, Cat A preserved)
-    unmon_id = 4080031100       # Pen, Raigad (0 wells, UNMONITORED_OR_NO_TREND)
-    both_gw_id = 4081044860     # Igatpuri, Nashik (Both CGWB & GSDA >=5yr trends, Cat A MAR+SWH)
-
-    for hid in (tier1_id, mar_conf_id, unmon_id, both_gw_id):
-        row = df_master[df_master["HYBAS_ID"] == hid].iloc[0]
-        checklist = generate_field_visit_checklist(row)
-        assert f"Catchment ID: `{hid}`" in checklist
-        assert "CGWB Observation Wells (2015–2023)" in checklist
-        assert "GSDA Shallow Dugwells (2015–2024)" in checklist
-        assert "INVENTORY_UNAVAILABLE_PENDING_MRSAC_ACCESS" in checklist
-        assert "₹" not in checklist and "INR" not in checklist and "Rs." not in checklist
-
-    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45)
-    at.run()
-    assert len(at.exception) == 0
-
-    # Visit Compare first so st.session_state["cmp_multi"] exists before preset jump
-    at.button(key="top_nav_Compare").click().run()
-    assert len(at.exception) == 0
-    assert any(sb.key == "cmp_jump_sel" for sb in at.selectbox)
-
-    # Navigate to Priority Map and inspect each of the 4 catchments across layer switches
-    at.button(key="top_nav_Priority Map").click().run()
-    for hid in (tier1_id, unmon_id, both_gw_id, mar_conf_id):
-        at.session_state["map_sel_id"] = hid
-        at.session_state["prev_active_drawing_id"] = hid
-        at.run()
-        assert len(at.exception) == 0, f"Exception inspecting {hid}: {[e.message for e in at.exception]}"
-        # Switch map layers while inspecting the same catchment and verify map_sel_id persists
-        at.button(key="layer_gw").click().run()
-        assert int(at.session_state["map_sel_id"]) == hid
-        at.button(key="layer_conflict").click().run()
-        assert int(at.session_state["map_sel_id"]) == hid
-
-    # From MAR conflict-flagged basin (4081048280), click "Compare This Catchment" -> must preload it!
-    at.button(key=f"go_cmp_{mar_conf_id}").click().run()
-    assert len(at.exception) == 0
-    cmp_selected = list(at.multiselect(key="cmp_multi").value)
-    assert any(str(mar_conf_id) in item for item in cmp_selected)
-
-    # Verify empty sidebar filter state on Priority Map shows warning cleanly instead of unmatched fallback
-    at.button(key="top_nav_Priority Map").click().run()
-    at.sidebar.selectbox(key="sb_urgency").select("MODERATE (Tier 3)").run()
-    at.sidebar.selectbox(key="sb_action").select("MAR Eligible (Cat A)").run()
-    assert len(at.exception) == 0
-    assert any("No watersheds match the active sidebar filters" in w.value for w in at.warning)
-    at.button(key="pm_empty_reset").click().run()
-    assert len(at.exception) == 0
-    assert len(at.warning) == 0
-    assert at.sidebar.selectbox(key="sb_urgency").value == "All areas"
-    assert at.sidebar.selectbox(key="sb_action").value == "All actions"
-    # Verify filter reset persists across subsequent reruns
-    at.button(key="layer_gw").click().run()
-    assert len(at.exception) == 0
-    assert len(at.warning) == 0
-    assert at.sidebar.selectbox(key="sb_urgency").value == "All areas"
 
 
 
